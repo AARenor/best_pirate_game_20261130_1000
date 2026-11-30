@@ -42,6 +42,6 @@ export function enemyWantsShot(enemy, player) {
 
 export function horizonSail(enemy, picket, player) {
   const d = Math.hypot(enemy.x - player.x, enemy.y - player.y);
-  if (d > 500) return { x: enemy.x, y: enemy.y, kind: 'lateen', label: 'ENEMY SAIL' };
-  return { x: picket.x, y: picket.y, kind: 'lug', label: 'ENEMY SAIL' };
+  if (d > 500) return { x: enemy.x, y: enemy.y, kind: 'lateen', label: 'SAIL HO' };
+  return { x: picket.x, y: picket.y, kind: 'lug', label: 'SAIL HO' };
 }

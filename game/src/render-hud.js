@@ -19,31 +19,44 @@ export function drawCannonArcOnWater(ctx, points, ship) {
   ctx.save();
   ctx.lineCap = 'round';
   ctx.lineJoin = 'round';
-  ctx.setLineDash([14, 9]);
-  ctx.strokeStyle = '#ffe14a';
-  ctx.lineWidth = 10;
-  ctx.beginPath();
-  ctx.moveTo(projected[0].x, projected[0].y);
-  for (let i = 1; i < projected.length; i++) ctx.lineTo(projected[i].x, projected[i].y);
-  ctx.stroke();
-  ctx.strokeStyle = '#fff8d0';
-  ctx.lineWidth = 3;
-  ctx.stroke();
+  strokeArc(ctx, projected, 2, 2, 'rgba(20, 10, 4, 0.55)', [], 18);
+  strokeArc(ctx, projected, 0, 0, '#ffc83a', [18, 12], 14);
+  strokeArc(ctx, projected, 0, 0, '#fff6c4', [18, 12], 4);
   ctx.setLineDash([]);
+  for (let i = 2; i < projected.length; i += 4) {
+    const dot = projected[i];
+    ctx.beginPath();
+    ctx.arc(dot.x, dot.y, 4.2, 0, Math.PI * 2);
+    ctx.fillStyle = '#2a160c';
+    ctx.fill();
+    ctx.strokeStyle = '#ffe9a0';
+    ctx.lineWidth = 1.4;
+    ctx.stroke();
+  }
   const end = projected[projected.length - 1];
-  ctx.strokeStyle = '#ffe14a';
-  ctx.lineWidth = 3;
+  ctx.strokeStyle = '#ffe9a0';
+  ctx.lineWidth = 2.4;
   ctx.beginPath();
-  ctx.arc(end.x, end.y, 16, 0, Math.PI * 2);
+  ctx.ellipse(end.x, end.y, 20, 8, 0, 0, Math.PI * 2);
   ctx.stroke();
   ctx.beginPath();
-  ctx.arc(end.x, end.y, 5, 0, Math.PI * 2);
-  ctx.fillStyle = '#fff8d0';
-  ctx.fill();
-  const mid = projected[Math.min(projected.length - 1, Math.floor(projected.length * 0.45))];
-  paintLabel(ctx, 'CANNON ARC', mid.x - 78, mid.y - 10, 26, '#ffe14a');
+  ctx.ellipse(end.x, end.y, 9, 3.6, 0, 0, Math.PI * 2);
+  ctx.stroke();
+  const mid = projected[Math.min(projected.length - 1, Math.floor(projected.length * 0.42))];
+  paintLabel(ctx, 'BROADSIDE', mid.x - 4, mid.y - 30, 20, '#ffe14a');
   ctx.restore();
   return mid;
+}
+
+function strokeArc(ctx, projected, ox, oy, color, dash, width) {
+  ctx.setLineDash(dash);
+  ctx.strokeStyle = color;
+  ctx.lineWidth = width;
+  ctx.beginPath();
+  ctx.moveTo(projected[0].x + ox, projected[0].y + oy);
+  for (let i = 1; i < projected.length; i++) ctx.lineTo(projected[i].x + ox, projected[i].y + oy);
+  ctx.stroke();
+
 }
 
 export function drawFlight(ctx, ball, splashList, marks, ship) {
@@ -72,7 +85,7 @@ export function drawFlight(ctx, ball, splashList, marks, ship) {
 }
 
 export function drawSeaLabels(ctx, shipPoint) {
-  paintLabel(ctx, 'UNDER SAIL', shipPoint.x - 96, shipPoint.y - 8, 18, '#fff6e4');
+  paintLabel(ctx, 'UNDER SAIL', shipPoint.x - 70, shipPoint.y + 70, 15, '#fff6e4');
 }
 
 export function paintLabel(ctx, text, x, y, size, fill) {

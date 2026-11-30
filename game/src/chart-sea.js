@@ -3,6 +3,7 @@
 export function createChartSea() {
   return {
     width: 2200,
+    height: 1680,
     rose: { x: 860, y: 860 },
     islands: [
       { id: 'caldera', name: 'PORT CALDERA', x: 980, y: 340, buys: ['salt', 'copper'], sells: ['powder', 'timber'] },

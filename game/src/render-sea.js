@@ -1,4 +1,5 @@
-// Charted dusk sea: horizon, rhumb lines, soundings, rose, islands, swell lines.
+// Charted dusk sea: horizon, rhumb ink, soundings, rose, islands, swell.
+// Projection stays fixed so aim, wakes and the cannon arc land on the same water.
 
 export const SEA_VIEW = {
   w: 1280,
@@ -42,67 +43,129 @@ export function horizonPoint(worldX, worldY, ship, view = SEA_VIEW) {
 
 export function drawChartedSea(ctx, sea, ship, swell, windHere, windFar) {
   const view = SEA_VIEW;
-  const sky = ctx.createLinearGradient(0, 0, 0, view.horizon + 6);
-  sky.addColorStop(0, '#16122c');
-  sky.addColorStop(0.45, '#3a2754');
-  sky.addColorStop(1, '#f0a06a');
-  ctx.fillStyle = sky;
-  ctx.fillRect(0, 0, view.w, view.horizon + 8);
-
-  ctx.fillStyle = 'rgba(255, 236, 220, 0.14)';
-  ctx.beginPath();
-  ctx.ellipse(180, 92, 54, 16, 0, 0, Math.PI * 2);
-  ctx.ellipse(860, 78, 42, 12, 0, 0, Math.PI * 2);
-  ctx.ellipse(1040, 110, 36, 11, 0, 0, Math.PI * 2);
-  ctx.fill();
-
-  ctx.fillStyle = '#ffe1b4';
-  ctx.beginPath();
-  ctx.arc(430, view.horizon + 2, 26, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.fillStyle = 'rgba(255, 196, 120, 0.35)';
-  ctx.beginPath();
-  ctx.arc(430, view.horizon + 2, 52, 0, Math.PI * 2);
-  ctx.fill();
-
-  const seaGrad = ctx.createLinearGradient(0, view.horizon, 0, view.h);
-  seaGrad.addColorStop(0, '#d4845a');
-  seaGrad.addColorStop(0.07, '#3e6e6c');
-  seaGrad.addColorStop(0.32, '#1a5560');
-  seaGrad.addColorStop(1, '#0b2838');
-  ctx.fillStyle = seaGrad;
-  ctx.fillRect(0, view.horizon, view.w, view.h - view.horizon);
-
-  ctx.fillStyle = 'rgba(232, 150, 90, 0.3)';
-  ctx.beginPath();
-  ctx.moveTo(430, view.horizon + 4);
-  ctx.lineTo(360, view.h);
-  ctx.lineTo(560, view.h);
-  ctx.closePath();
-  ctx.fill();
-
+  drawSky(ctx, view, swell);
+  drawSeaBody(ctx, view);
+  drawSunPath(ctx, view);
+  drawWaveRanks(ctx, view, swell);
   drawRhumbLines(ctx, ship, view);
   drawShallows(ctx, sea, ship, view);
   drawSoundings(ctx, sea, ship, view);
   drawCompassRose(ctx, sea.rose, ship, view);
   drawIslands(ctx, sea, ship, view);
-  drawSwellLines(ctx, swell, view);
-  drawWindFeather(ctx, ship, windHere, 70, view.shipScreenY - 70);
-  if (windFar) drawWindFeather(ctx, ship, windFar, 860, 280);
+  drawHeadlands(ctx, view);
+  drawWindFeather(ctx, windHere, 78, view.shipScreenY - 78);
+  if (windFar) drawWindFeather(ctx, windFar, 900, 268);
+}
+
+function drawSky(ctx, view, swell) {
+  const sky = ctx.createLinearGradient(0, 0, 0, view.horizon + 8);
+  sky.addColorStop(0, '#1a1430');
+  sky.addColorStop(0.38, '#5a3a62');
+  sky.addColorStop(0.72, '#e08a62');
+  sky.addColorStop(1, '#ffd2a4');
+  ctx.fillStyle = sky;
+  ctx.fillRect(0, 0, view.w, view.horizon + 10);
+
+  ctx.fillStyle = 'rgba(255, 228, 206, 0.16)';
+  puff(ctx, 168, 78, 70, 16);
+  puff(ctx, 210, 70, 36, 12);
+  puff(ctx, 980, 64, 58, 14);
+  puff(ctx, 1048, 78, 40, 11);
+  puff(ctx, 860, 96, 28, 8);
+
+  const sunY = view.horizon + 4;
+  const glow = ctx.createRadialGradient(468, sunY, 8, 468, sunY, 90);
+  glow.addColorStop(0, 'rgba(255, 236, 196, 0.95)');
+  glow.addColorStop(0.35, 'rgba(255, 176, 96, 0.45)');
+  glow.addColorStop(1, 'rgba(255, 140, 70, 0)');
+  ctx.fillStyle = glow;
+  ctx.beginPath();
+  ctx.arc(468, sunY, 90, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = '#fff1d2';
+  ctx.beginPath();
+  ctx.arc(468, sunY - 2, 22, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = '#ffb15a';
+  ctx.beginPath();
+  ctx.arc(468, sunY + 6, 22, 0, Math.PI, false);
+  ctx.fill();
+  void swell;
+}
+
+function puff(ctx, x, y, rx, ry) {
+  ctx.beginPath();
+  ctx.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2);
+  ctx.fill();
+}
+
+function drawSeaBody(ctx, view) {
+  const sea = ctx.createLinearGradient(0, view.horizon, 0, view.h);
+  sea.addColorStop(0, '#f0b48a');
+  sea.addColorStop(0.05, '#c46a58');
+  sea.addColorStop(0.14, '#3e6e78');
+  sea.addColorStop(0.4, '#1a4e5c');
+  sea.addColorStop(1, '#071c2c');
+  ctx.fillStyle = sea;
+  ctx.fillRect(0, view.horizon, view.w, view.h - view.horizon);
+
+  ctx.strokeStyle = 'rgba(255, 214, 170, 0.85)';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(274, view.horizon + 1);
+  ctx.lineTo(1006, view.horizon + 1);
+  ctx.stroke();
+}
+
+function drawSunPath(ctx, view) {
+  ctx.save();
+  const path = ctx.createLinearGradient(430, view.horizon, 520, view.h);
+  path.addColorStop(0, 'rgba(255, 210, 150, 0.42)');
+  path.addColorStop(1, 'rgba(255, 180, 90, 0)');
+  ctx.fillStyle = path;
+  ctx.beginPath();
+  ctx.moveTo(448, view.horizon + 2);
+  ctx.lineTo(488, view.horizon + 2);
+  ctx.lineTo(620, view.h);
+  ctx.lineTo(300, view.h);
+  ctx.closePath();
+  ctx.fill();
+  ctx.restore();
+}
+
+function drawWaveRanks(ctx, view, swell) {
+  ctx.save();
+  for (let row = 0; row < 16; row++) {
+    const t = row / 15;
+    const y = view.horizon + 14 + Math.pow(t, 1.12) * (view.h - view.horizon - 36);
+    const gap = 36 + t * 54;
+    const alpha = 0.07 + t * 0.16;
+    ctx.strokeStyle = `rgba(236, 224, 196, ${alpha})`;
+    ctx.lineWidth = 1 + t * 1.3;
+    for (let x = 250; x < 1060; x += gap) {
+      const wob = Math.sin(x * 0.017 + swell.phase * 1.1 + row * 0.7) * (1.5 + t * 3.5);
+      ctx.beginPath();
+      ctx.moveTo(x, y + wob);
+      ctx.quadraticCurveTo(x + gap * 0.45, y + wob - (2 + t * 3), x + gap * 0.82, y + wob + 1);
+      ctx.stroke();
+    }
+  }
+  ctx.restore();
 }
 
 function drawRhumbLines(ctx, ship, view) {
   ctx.save();
-  ctx.strokeStyle = 'rgba(243, 228, 196, 0.42)';
-  ctx.lineWidth = 1.25;
+  ctx.strokeStyle = 'rgba(243, 226, 186, 0.34)';
+  ctx.lineWidth = 1.15;
+  ctx.setLineDash([7, 9]);
   const y0 = Math.floor((ship.y - 180) / 100) * 100;
   for (let y = y0; y <= ship.y + 1000; y += 100) {
     const a = projectSea(ship.x - 980, y, ship, view);
     const b = projectSea(ship.x + 980, y, ship, view);
     if (a.y < view.horizon - 4 && b.y < view.horizon - 4) continue;
     ctx.beginPath();
-    ctx.moveTo(a.x, Math.max(view.horizon, a.y));
-    ctx.lineTo(b.x, Math.max(view.horizon, b.y));
+    ctx.moveTo(a.x, Math.max(view.horizon + 2, a.y));
+    ctx.lineTo(b.x, Math.max(view.horizon + 2, b.y));
     ctx.stroke();
   }
   const x0 = Math.floor((ship.x - 900) / 100) * 100;
@@ -110,10 +173,11 @@ function drawRhumbLines(ctx, ship, view) {
     const a = projectSea(x, ship.y - 200, ship, view);
     const b = projectSea(x, ship.y + 980, ship, view);
     ctx.beginPath();
-    ctx.moveTo(a.x, Math.max(view.horizon, a.y));
-    ctx.lineTo(b.x, Math.max(view.horizon, b.y));
+    ctx.moveTo(a.x, Math.max(view.horizon + 2, a.y));
+    ctx.lineTo(b.x, Math.max(view.horizon + 2, b.y));
     ctx.stroke();
   }
+  ctx.setLineDash([]);
   ctx.restore();
 }
 
@@ -121,94 +185,136 @@ function drawShallows(ctx, sea, ship, view) {
   for (const island of sea.islands) {
     const p = projectSea(island.x, island.y, ship, view);
     if (p.y < view.horizon || p.y > view.h + 20) continue;
-    ctx.fillStyle = 'rgba(212, 148, 74, 0.38)';
+    ctx.fillStyle = 'rgba(214, 176, 110, 0.28)';
     ctx.beginPath();
-    ctx.ellipse(p.x, p.y, 54 * p.scale + 18, 22 * p.scale + 8, 0, 0, Math.PI * 2);
+    ctx.ellipse(p.x, p.y + 4, 48 * p.scale + 22, 16 * p.scale + 8, 0, 0, Math.PI * 2);
     ctx.fill();
   }
 }
 
 function drawSoundings(ctx, sea, ship, view) {
-  ctx.fillStyle = 'rgba(255, 236, 210, 0.8)';
-  ctx.font = '13px Georgia, Palatino, serif';
+  ctx.fillStyle = 'rgba(255, 236, 210, 0.78)';
+  ctx.font = '12px Georgia, Palatino, serif';
   ctx.textAlign = 'center';
   for (const sounding of sea.soundings) {
     const p = projectSea(sounding.x, sounding.y, ship, view);
-    if (p.t < 0.05 || p.t > 0.92) continue;
-    if (p.x < 280 || p.x > 1000) continue;
-    ctx.fillText(String(sounding.n), p.x, p.y);
+    if (p.t < 0.08 || p.t > 0.9) continue;
+    if (p.x < 290 || p.x > 990) continue;
+    ctx.fillText(`${sounding.n}`, p.x, p.y);
   }
 }
 
 function drawCompassRose(ctx, rose, ship, view) {
   const p = projectSea(rose.x, rose.y, ship, view);
-  if (p.y < view.horizon + 10 || p.x < 280 || p.x > 1000) return;
-  const r = 28 + p.scale * 18;
+  if (p.y < view.horizon + 16 || p.x < 290 || p.x > 990) return;
+  const r = 22 + p.scale * 16;
   ctx.save();
   ctx.translate(p.x, p.y);
-  ctx.strokeStyle = 'rgba(255, 225, 168, 0.9)';
-  ctx.fillStyle = 'rgba(255, 225, 168, 0.9)';
-  ctx.lineWidth = 1.5;
+  ctx.strokeStyle = 'rgba(255, 226, 176, 0.9)';
+  ctx.fillStyle = 'rgba(255, 226, 176, 0.92)';
+  ctx.lineWidth = 1.4;
   ctx.beginPath();
   ctx.arc(0, 0, r, 0, Math.PI * 2);
   ctx.stroke();
   ctx.beginPath();
-  ctx.moveTo(0, -r - 8);
-  ctx.lineTo(5, -4);
-  ctx.lineTo(-5, -4);
+  ctx.arc(0, 0, r * 0.28, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(0, -r - 7);
+  ctx.lineTo(4.5, -3);
+  ctx.lineTo(-4.5, -3);
   ctx.closePath();
   ctx.fill();
-  ctx.font = 'bold 14px Georgia, Palatino, serif';
+  ctx.beginPath();
+  ctx.moveTo(0, r * 0.72);
+  ctx.lineTo(3, 2);
+  ctx.lineTo(-3, 2);
+  ctx.closePath();
+  ctx.globalAlpha = 0.7;
+  ctx.fill();
+  ctx.globalAlpha = 1;
+  ctx.font = 'bold 13px Georgia, Palatino, serif';
   ctx.textAlign = 'center';
-  ctx.fillText('N', 0, -r - 12);
-  ctx.font = '11px Georgia, Palatino, serif';
-  ctx.fillText('CHARTED SEA', 0, r + 16);
+  ctx.fillText('N', 0, -r - 10);
   ctx.restore();
 }
+
+const ISLAND_INK = {
+  caldera: { sand: '#e2b56a', land: '#6a3a28', top: '#2f6a40', pier: true },
+  cinder: { sand: '#d9a060', land: '#8a4030', top: '#c45a38', pier: false },
+  ledger: { sand: '#f0d09a', land: '#c4a06a', top: '#3e7a48', pier: true },
+  reed: { sand: '#d7c48a', land: '#6a8a48', top: '#2f6840', pier: false },
+};
 
 function drawIslands(ctx, sea, ship, view) {
   for (const island of sea.islands) {
     const p = projectSea(island.x, island.y, ship, view);
-    if (p.y < view.horizon + 6 || p.y > view.h - 40) continue;
-    if (p.x < 270 || p.x > 1010) continue;
-    if (Math.hypot(p.x - view.shipScreenX, p.y - view.shipScreenY) < 110) continue;
-    const rw = 16 + 28 * p.scale;
-    const rh = 8 + 12 * p.scale;
-    ctx.fillStyle = '#c4843c';
-    ctx.strokeStyle = '#2a160c';
-    ctx.lineWidth = 2;
+    if (p.y < view.horizon + 8 || p.y > view.h - 36) continue;
+    if (p.x < 286 || p.x > 1000) continue;
+    if (Math.hypot(p.x - view.shipScreenX, p.y - view.shipScreenY) < 120) continue;
+    const ink = ISLAND_INK[island.id] || ISLAND_INK.cinder;
+    const rw = 18 + 30 * p.scale;
+    const rh = 8 + 13 * p.scale;
+    ctx.save();
+    ctx.translate(p.x, p.y);
+    ctx.fillStyle = ink.sand;
     ctx.beginPath();
-    ctx.ellipse(p.x, p.y, rw, rh, 0, 0, Math.PI * 2);
+    blob(ctx, rw * 1.25, rh * 1.35, island.x);
     ctx.fill();
-    ctx.stroke();
-    ctx.fillStyle = '#8a4e22';
+    ctx.fillStyle = ink.land;
     ctx.beginPath();
-    ctx.ellipse(p.x - rw * 0.2, p.y - rh * 0.2, rw * 0.35, rh * 0.4, 0, 0, Math.PI * 2);
+    blob(ctx, rw, rh, island.x + 3);
     ctx.fill();
-    paintSeaLabel(ctx, island.name, p.x, p.y - rh - 10, 13, '#fff6e4');
-  }
-}
-
-function drawSwellLines(ctx, swell, view) {
-  ctx.save();
-  ctx.strokeStyle = 'rgba(244, 239, 228, 0.42)';
-  ctx.lineWidth = 2.4;
-  for (let i = 0; i < 5; i++) {
-    const base = view.horizon + 64 + i * 72;
+    ctx.fillStyle = ink.top;
     ctx.beginPath();
-    for (let x = 260; x <= 1020; x += 12) {
-      const y = base + Math.sin(x * 0.02 + swell.phase * 1.1 + i) * 5;
-      if (x === 260) ctx.moveTo(x, y);
-      else ctx.lineTo(x, y);
+    ctx.ellipse(-rw * 0.12, -rh * 0.15, rw * 0.42, rh * 0.46, 0, 0, Math.PI * 2);
+    ctx.fill();
+    if (ink.pier) {
+      ctx.fillStyle = '#5a3a22';
+      ctx.fillRect(rw * 0.35, rh * 0.1, rw * 0.7, 2.4);
     }
-    ctx.stroke();
+    ctx.restore();
+    paintSeaLabel(ctx, island.name, p.x, p.y - rh - 12, 12, '#fff6e4');
   }
-  ctx.restore();
 }
 
-function drawWindFeather(ctx, ship, wind, sx, sy) {
+function blob(ctx, rx, ry, seed) {
+  const n = 8;
+  for (let i = 0; i < n; i++) {
+    const a = (i / n) * Math.PI * 2 - Math.PI / 2;
+    const wob = 0.78 + 0.24 * Math.sin(i * 1.7 + seed * 0.01);
+    const x = Math.cos(a) * rx * wob;
+    const y = Math.sin(a) * ry * wob;
+    if (i === 0) ctx.moveTo(x, y);
+    else ctx.lineTo(x, y);
+  }
+  ctx.closePath();
+}
+
+function drawHeadlands(ctx, view) {
+  ctx.fillStyle = '#2a1c28';
+  ctx.beginPath();
+  ctx.moveTo(274, view.horizon + 2);
+  ctx.lineTo(310, view.horizon - 16);
+  ctx.lineTo(348, view.horizon - 8);
+  ctx.lineTo(390, view.horizon - 22);
+  ctx.lineTo(430, view.horizon - 4);
+  ctx.lineTo(430, view.horizon + 2);
+  ctx.closePath();
+  ctx.fill();
+  ctx.beginPath();
+  ctx.moveTo(900, view.horizon + 2);
+  ctx.lineTo(930, view.horizon - 12);
+  ctx.lineTo(970, view.horizon - 20);
+  ctx.lineTo(1010, view.horizon - 6);
+  ctx.lineTo(1010, view.horizon + 2);
+  ctx.closePath();
+  ctx.fill();
+}
+
+function drawWindFeather(ctx, wind, sx, sy) {
   const to = wind.from + Math.PI;
-  const len = 28 + wind.knots;
+  const len = 26 + wind.knots * 0.8;
   const dx = Math.sin(to) * len;
   const dy = -Math.cos(to) * len;
   ctx.save();
@@ -221,19 +327,21 @@ function drawWindFeather(ctx, ship, wind, sx, sy) {
   ctx.lineTo(dx, dy);
   ctx.stroke();
   ctx.beginPath();
-  ctx.arc(dx, dy, 3.5, 0, Math.PI * 2);
+  ctx.moveTo(dx, dy);
+  ctx.lineTo(dx - Math.sin(to + 0.5) * 8, dy + Math.cos(to + 0.5) * 8);
+  ctx.lineTo(dx - Math.sin(to - 0.5) * 8, dy + Math.cos(to - 0.5) * 8);
+  ctx.closePath();
   ctx.fill();
   ctx.font = '12px Georgia, Palatino, serif';
   ctx.textAlign = 'left';
   ctx.fillText('WIND', 8, -8);
   ctx.restore();
-  void ship;
 }
 
 function paintSeaLabel(ctx, text, x, y, size, fill) {
   ctx.font = `bold ${size}px Georgia, Palatino, serif`;
   ctx.textAlign = 'center';
-  ctx.lineWidth = 4;
+  ctx.lineWidth = 3.5;
   ctx.strokeStyle = '#1a120c';
   ctx.strokeText(text, x, y);
   ctx.fillStyle = fill;
