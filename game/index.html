@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Saltcrown — Chart of the Four Reefs</title>
+<title>Blacktide Run — Chart of the Sundered Sea</title>
 <link rel="stylesheet" href="./style.css">
 </head>
 <body>
@@ -11,34 +11,28 @@
   <canvas id="sea" width="1280" height="720"></canvas>
 
   <header id="topbar">
-    <div class="brand"><div class="sealmark">SC</div><div><strong>SALTCROWN</strong><small>CHART OF THE FOUR REEFS</small></div></div>
-    <div class="stat wide"><label>VOYAGE</label><strong id="objective">Sink 3 raiders · carry the chart home</strong></div>
-    <div class="stat"><label>SEA CLOCK</label><strong id="clock">02:00</strong></div>
-    <div class="stat"><label>GOLD</label><strong id="gold">60</strong></div>
-    <div class="stat"><label>WAR SEALS</label><strong id="seals">0 / 3</strong></div>
-    <div class="stat windstat"><label>WIND</label><strong id="wind">NE · 8 kn</strong><div class="windbar"><i id="windfill"></i></div></div>
+    <div class="brand"><div class="brandmark">BT</div><div><strong>BLACKTIDE RUN</strong><small>CHART OF THE SUNDERED SEA</small></div></div>
+    <div class="objective"><span class="objective-label">YOUR VOYAGE</span><strong id="objective">Sink 3 raiders, then dock at Gullhaven</strong></div>
+    <div class="topstat"><span>TIDE CLOCK</span><strong id="clock">01:45</strong></div>
+    <div class="topstat"><span>GOLD</span><strong id="gold">90</strong></div>
+    <div class="topstat"><span>SEA SEALS</span><strong id="seals">0 / 3</strong></div>
+    <div class="topstat wind-top"><span>WIND</span><strong id="windread">NE · 12 kn</strong><div class="wind-mini"><i id="windmini"></i></div></div>
   </header>
 
   <aside id="ledger" class="panel">
-    <h2>SHIP'S LEDGER <small id="shipname">Salt Wren</small></h2>
-    <div class="meterrow"><label>HULL</label><div class="meter hull"><i id="hullbar"></i></div><b id="hullnum">100</b></div>
-    <div class="meterrow"><label>SPEED</label><div class="meter speed"><i id="speedbar"></i></div><b id="speednum">0.0 kn</b></div>
-    <div class="meterrow"><label>SAILS</label><div class="meter sails"><i id="sailbar"></i></div><b id="sailnum">70%</b></div>
-    <h3>CARGO HOLD <small id="cargocap">3 / 14</small></h3>
+    <h2>SHIP'S LEDGER <small id="shipname">Marrow Wren</small></h2>
+    <div class="meterline"><span>HULL</span><div class="meter"><i id="hullbar"></i></div><b id="hullnum">100</b></div>
+    <div class="meterline"><span>SPEED</span><div class="meter"><i id="speedbar"></i></div><b id="speednum">0 kn</b></div>
+    <div class="meterline"><span>CANVAS</span><div class="meter"><i id="sailbar"></i></div><b id="sailnum">70%</b></div>
+    <h3>CARGO HOLD <small id="cargoweight">3 / 12 crates</small></h3>
     <div id="cargolist" class="cargolist"></div>
-    <h3>CREW ROSTER <small id="crewcount">6 souls</small></h3>
+    <h3>CREW AT STATIONS <small id="crewcount">6 hands</small></h3>
     <div id="crewlist" class="crewlist"></div>
-    <p id="handling" class="handling">Trim to the wind for speed. Cargo slows the hull; gunners quicken the guns.</p>
+    <p id="handling" class="handling">Set canvas to the wind. Cargo slows you down; gunners load faster.</p>
   </aside>
 
-  <aside id="chartpanel" class="panel">
-    <h2>CHART · FOUR REEFS</h2>
-    <div class="compassbox">
-      <div class="compass"><div class="rose">N<br><span>W &nbsp;·&nbsp; E</span><br>S</div><div id="needle" class="needle"></div><div class="hub"></div></div>
-      <div class="compassnote"><b id="windlabel">NORTH-EAST</b><span id="pointlabel">Running before the wind</span></div>
-    </div>
-    <canvas id="minimap" width="222" height="122"></canvas>
-    <h3>ENEMY SAILS</h3>
+  <aside id="intel" class="panel">
+    <h2>ENEMY SAILS</h2>
     <div id="contacts" class="contacts"></div>
     <h3>HARBOURS</h3>
     <div id="ports" class="ports"></div>
@@ -46,44 +40,39 @@
     <div id="eventlog" class="eventlog"></div>
   </aside>
 
-  <footer id="toolbelt">
-    <span class="key">A D</span> helm <span class="sep">·</span>
-    <span class="key">W S</span> trim sails <span class="sep">·</span>
-    <span class="key">MOUSE</span> aim arc <span class="sep">·</span>
-    <span class="key">CLICK</span> fire <span class="sep">·</span>
-    <span class="key">SPACE</span> broadside <span class="sep">·</span>
-    <span class="key">E</span> dock <span class="sep">·</span>
-    <span class="key">M</span> mute
-    <span id="reload" class="reload">GUNS READY</span>
+  <footer id="toolbar">
+    <div class="gunblock"><span>GUNNERY</span><div class="gunbar"><i id="reloadbar"></i></div><b id="gunstate">READY</b></div>
+    <div class="keyrow"><span class="key">A D</span> helm <span class="key">W S</span> canvas <span class="key">MOUSE</span> aim <span class="key">CLICK</span> fire <span class="key">SPACE</span> broadside <span class="key">E</span> dock <span class="key">M</span> mute</div>
+    <div class="windblock"><span>WIND</span><strong id="windhint">Beam reach</strong></div>
   </footer>
 
   <div id="portmodal" class="overlay hidden">
     <div class="sheet">
       <h2 id="porttitle">Gullhaven</h2>
-      <p id="portblurb">A salt-wharf of cranes and gulls.</p>
+      <p id="portblurb">Home wharf · the stolen chart belongs here.</p>
       <div class="sheetgrid">
         <div><h3>MARKET</h3><div id="marketrows"></div></div>
         <div><h3>CREW &amp; REFIT</h3><div id="crewrows"></div></div>
       </div>
-      <div class="sheetfoot"><button id="deliver" class="hidden">DELIVER THE CHART</button><button id="leaveport">CLOSE (E)</button></div>
+      <div class="sheetfoot"><button id="deliver" class="hidden">DELIVER THE CHART</button><button id="leaveport">LEAVE HARBOUR (E)</button></div>
     </div>
   </div>
 
   <div id="intro" class="overlay">
     <div class="introcard">
-      <div class="introcrest">SC</div>
-      <h1>SALTCROWN</h1>
-      <p class="subtitle">CHART OF THE FOUR REEFS</p>
-      <p>The Crown's sea chart was stolen by three raiders. Take the <b>Salt Wren</b> through the reefs, sink each raider for a war seal, then bring the chart home to Gullhaven before the tide turns.</p>
-      <div class="introkeys"><span>A / D</span> helm <span>W / S</span> sail trim <span>MOUSE</span> aim <span>CLICK</span> cannon <span>E</span> dock</div>
-      <button id="start">PRESS ENTER TO CAST OFF</button>
+      <div class="introcrest">BT</div>
+      <h1>BLACKTIDE RUN</h1>
+      <p class="subtitle">CHART OF THE SUNDERED SEA</p>
+      <p>Three privateers have stolen the crown chart. Take the <b>Marrow Wren</b> across a charted sea, read the wind, sink each sail for a sea seal, and bring the chart home to Gullhaven before the tide turns.</p>
+      <div class="introkeys"><span>A / D</span> helm <span>W / S</span> canvas <span>MOUSE</span> aim <span>CLICK</span> cannon <span>SPACE</span> broadside <span>E</span> dock</div>
+      <button id="start">SET SAIL (ENTER)</button>
     </div>
   </div>
 
   <div id="endcard" class="overlay hidden">
     <div class="introcard">
-      <div class="introcrest">SC</div>
-      <h1 id="endtitle">THE SALT CROWN IS YOURS</h1>
+      <div class="introcrest" id="endcrest">BT</div>
+      <h1 id="endtitle">THE CHART IS HOME</h1>
       <p id="endtext"></p>
       <button id="again">SAIL AGAIN (R)</button>
     </div>

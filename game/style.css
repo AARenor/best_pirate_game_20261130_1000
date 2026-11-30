@@ -1,111 +1,123 @@
-/* Saltcrown's chart-room styling: ink, parchment and brass, drawn with no outside assets. */
+/* Blacktide Run: paper chart HUD in deep ink, sea-glass teal and old gold. */
 :root {
-  --ink: #061824;
-  --deep: #0a2c39;
-  --panel: rgba(7, 32, 43, .93);
-  --parchment: #ecdcb4;
-  --brass: #d6a552;
-  --dim: #90a8a7;
-  --foam: #88d5c8;
-  --rust: #d16548;
-  --gold: #ffd275;
+  --ink: #142734;
+  --deep: #0a1d29;
+  --paper: #f4e3bd;
+  --paper-dark: #dcc394;
+  --gold: #f1b93e;
+  --rust: #c95535;
+  --teal: #15788a;
 }
 * { box-sizing: border-box; }
-html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: #04121c; }
-body { display: flex; align-items: center; justify-content: center; font-family: "Lato", "DejaVu Sans", sans-serif; color: var(--parchment); }
-#frame { position: relative; width: 1280px; height: 720px; transform-origin: center center; overflow: hidden; background: var(--ink); box-shadow: 0 0 60px #000; }
-#sea { position: absolute; inset: 0; width: 1280px; height: 720px; display: block; cursor: crosshair; }
-#frame::after { content: ""; position: absolute; inset: 0; pointer-events: none; box-shadow: inset 0 0 130px rgba(2, 11, 17, .85); border: 3px solid rgba(214, 165, 82, .35); }
+html, body { margin: 0; height: 100%; background: #06131c; overflow: hidden; }
+body { display: flex; align-items: center; justify-content: center; font-family: "Trebuchet MS", Verdana, sans-serif; }
+#frame {
+  position: relative; width: 1280px; height: 720px; flex: none;
+  transform-origin: center center; overflow: hidden;
+  background: #0d4c5b; box-shadow: 0 0 0 4px #06131c;
+}
+#sea { position: absolute; inset: 0; width: 1280px; height: 720px; }
 
-/* Top brass band: objective, clock, gold and wind at one glance. */
-#topbar { position: absolute; left: 0; right: 0; top: 0; height: 62px; display: flex; align-items: center; gap: 20px; padding: 0 18px; background: linear-gradient(180deg, #0b2b38 0%, #061b27 100%); border-bottom: 2px solid var(--brass); box-shadow: 0 5px 18px #02101a; }
-.brand { display: flex; align-items: center; gap: 9px; min-width: 205px; }
-.sealmark, .introcrest { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; background: radial-gradient(circle at 35% 30%, #ffe0a0, #b8792b 70%); color: #12303b; font: 800 15px Georgia, serif; border: 2px solid #f2d28d; box-shadow: 0 0 0 2px #513a19; }
-.brand strong { font: 800 23px Georgia, serif; letter-spacing: 2px; color: var(--parchment); display: block; line-height: 1; }
-.brand small { display: block; font-size: 9px; letter-spacing: 2.5px; color: var(--brass); }
-.stat { min-width: 80px; }
-.stat.wide { flex: 1; }
-.stat label { display: block; font-size: 11px; letter-spacing: 1.6px; color: var(--dim); }
-.stat strong { font: 700 19px Georgia, serif; color: var(--parchment); white-space: nowrap; }
-.windstat { min-width: 110px; }
-.windbar { height: 4px; background: #163c46; margin-top: 3px; }
-.windbar i { display: block; height: 100%; width: 60%; background: linear-gradient(90deg, var(--foam), var(--gold)); }
+#topbar {
+  position: absolute; left: 0; top: 0; width: 1280px; height: 84px;
+  display: flex; align-items: center; gap: 14px; padding: 0 18px;
+  background: var(--deep); color: var(--paper);
+  border-bottom: 4px solid var(--gold); z-index: 3;
+}
+.brand { display: flex; align-items: center; gap: 9px; min-width: 250px; }
+.brandmark, .introcrest {
+  width: 48px; height: 48px; display: grid; place-items: center;
+  background: var(--gold); color: var(--deep); border: 3px solid var(--paper);
+  font-weight: 900; font-size: 23px; letter-spacing: -2px; transform: rotate(-4deg);
+}
+.brand strong { display: block; font-size: 27px; letter-spacing: 1px; line-height: 1; color: var(--gold); }
+.brand small { display: block; font-size: 10px; letter-spacing: 2.3px; margin-top: 5px; color: #a8c8c6; }
+.objective { flex: 1; padding: 6px 12px; border-left: 3px solid var(--teal); }
+.objective-label { display: block; font-size: 10px; letter-spacing: 2px; color: #7fb8bc; }
+.objective strong { display: block; font-size: 18px; margin-top: 2px; color: var(--paper); }
+.topstat { min-width: 86px; text-align: center; }
+.topstat span { display: block; font-size: 10px; letter-spacing: 1.5px; color: #91b7bb; }
+.topstat strong { display: block; font-size: 21px; margin-top: 3px; color: var(--paper); }
+.wind-top { min-width: 116px; }
+.wind-mini { height: 5px; background: #244453; margin-top: 5px; }
+.wind-mini i { display: block; height: 100%; background: var(--gold); width: 60%; }
 
-/* The two flanking panels keep the ledger and the chart readable over the water. */
-.panel { position: absolute; top: 74px; background: var(--panel); border: 1px solid rgba(214, 165, 82, .65); box-shadow: 0 8px 22px rgba(0, 0, 0, .55), inset 0 0 24px rgba(3, 16, 23, .6); padding: 10px 11px 12px; }
-.panel::before { content: ""; position: absolute; inset: 3px; border: 1px solid rgba(214, 165, 82, .22); pointer-events: none; }
-#ledger { left: 12px; width: 232px; }
-#chartpanel { right: 12px; width: 246px; }
-.panel h2 { margin: 2px 0 9px; font: 700 16px Georgia, serif; letter-spacing: 1.4px; color: var(--gold); border-bottom: 1px solid rgba(214, 165, 82, .5); padding-bottom: 6px; }
-.panel h2 small { float: right; color: var(--foam); font: 400 10px "Lato", sans-serif; letter-spacing: 0; }
-.panel h3 { margin: 11px 0 5px; font-size: 12px; letter-spacing: 1.6px; color: var(--brass); font-weight: 800; }
-.panel h3 small { float: right; color: var(--dim); letter-spacing: 0; font-weight: 400; }
-.meterrow { display: flex; align-items: center; gap: 6px; margin: 5px 0; }
-.meterrow label { width: 52px; font-size: 11px; letter-spacing: .8px; color: var(--dim); }
-.meterrow b { width: 48px; text-align: right; font: 700 13px Georgia, serif; color: var(--parchment); }
-.meter { flex: 1; height: 9px; background: #12333d; border: 1px solid #2b5560; }
-.meter i { display: block; height: 100%; transition: width .2s; }
-.meter.hull i { background: linear-gradient(90deg, #bd5a43, #f0a26d); }
-.meter.speed i { background: linear-gradient(90deg, #4e9f9b, var(--foam)); }
-.meter.sails i { background: linear-gradient(90deg, #c69642, #ffe0a0); }
-.cargolist, .crewlist { display: grid; gap: 3px; }
-.cargorow, .crewrow { display: flex; align-items: center; gap: 5px; font-size: 13px; padding: 2px 4px; background: rgba(18, 51, 61, .55); }
-.cargorow span:first-child { flex: 1; }
-.cargorow .qty { color: var(--gold); font-weight: 700; }
-.cargorow .w { color: var(--dim); font-size: 9px; }
-.crewrow .icon { width: 15px; color: var(--brass); }
-.crewrow span:first-child { flex: 1; }
-.crewrow b { color: var(--parchment); }
-.handling { font-size: 11px; line-height: 1.35; color: var(--foam); margin: 10px 0 0; font-style: italic; }
-.compassbox { display: flex; gap: 10px; align-items: center; }
-.compass { position: relative; width: 78px; height: 78px; border: 2px solid var(--brass); border-radius: 50%; background: radial-gradient(circle, #103743 0 38%, #082430 100%); flex: none; }
-.rose { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; font: 700 9px Georgia, serif; color: var(--dim); line-height: 1.35; }
-.rose span { font-size: 7px; }
-.needle { position: absolute; left: 50%; top: 50%; width: 3px; height: 30px; margin-left: -1.5px; margin-top: -30px; transform-origin: 50% 100%; background: linear-gradient(180deg, var(--rust) 0 50%, var(--foam) 50%); clip-path: polygon(50% 0, 100% 100%, 0 100%); }
-.hub { position: absolute; left: 50%; top: 50%; width: 7px; height: 7px; margin: -3.5px; background: var(--gold); border-radius: 50%; }
-.compassnote b { display: block; font: 700 13px Georgia, serif; color: var(--gold); }
-.compassnote span { display: block; font-size: 11px; color: var(--foam); line-height: 1.3; }
-#minimap { display: block; width: 222px; height: 122px; margin: 9px 0 2px; background: #082936; border: 1px solid rgba(214, 165, 82, .55); }
-.contacts, .ports { display: grid; gap: 3px; font-size: 12px; }
-.contactrow, .portrow { display: flex; align-items: center; gap: 6px; padding: 2px 4px; background: rgba(18, 51, 61, .55); }
-.contactrow .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--rust); box-shadow: 0 0 7px var(--rust); }
-.contactrow .name { flex: 1; }
-.contactrow .hp { width: 40px; height: 5px; background: #143943; }
-.contactrow .hp i { display: block; height: 100%; background: var(--rust); }
-.contactrow .dist, .portrow .dist { color: var(--foam); font-size: 11px; }
-.portrow .dot { width: 8px; height: 8px; border: 2px solid var(--gold); border-radius: 50%; }
-.portrow .name { flex: 1; }
-.eventlog { height: 74px; overflow: hidden; display: flex; flex-direction: column; justify-content: flex-end; gap: 2px; font-size: 11px; color: var(--parchment); line-height: 1.2; }
-.eventlog div:last-child { color: var(--parchment); }
+.panel {
+  position: absolute; top: 96px; width: 252px; z-index: 3;
+  background: var(--paper); color: var(--ink);
+  border: 4px solid var(--ink); box-shadow: 5px 5px 0 rgba(8, 24, 33, .55);
+  padding: 10px 12px 11px;
+}
+#ledger { left: 14px; }
+#intel { right: 14px; }
+.panel h2 {
+  margin: 0 0 8px; padding-bottom: 6px; font-size: 17px; letter-spacing: .7px;
+  border-bottom: 3px double var(--ink); color: var(--deep);
+}
+.panel h2 small, .panel h3 small { float: right; font-size: 11px; font-weight: 700; color: #6b5837; letter-spacing: 0; }
+.panel h3 { margin: 11px 0 5px; font-size: 13px; letter-spacing: 1px; color: #7e3d25; border-bottom: 1px solid #b39768; padding-bottom: 3px; }
+.meterline { display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 800; margin: 5px 0; }
+.meterline span { width: 53px; }
+.meterline b { width: 40px; text-align: right; font-size: 12px; }
+.meter { flex: 1; height: 10px; background: #cbb386; border: 2px solid var(--ink); }
+.meter i { display: block; height: 100%; background: var(--teal); transition: width .2s; }
+.meterline:first-of-type .meter i { background: var(--rust); }
+.cargolist, .crewlist { display: flex; flex-direction: column; gap: 3px; font-size: 13px; font-weight: 700; }
+.cargolist div, .crewlist div { display: flex; justify-content: space-between; background: rgba(255,255,255,.34); padding: 2px 5px; border-left: 3px solid var(--rust); }
+.crewlist div { border-left-color: var(--teal); }
+.handling { font-size: 11px; line-height: 1.35; margin: 9px 0 0; color: #5c4c32; }
+.contacts, .ports { display: flex; flex-direction: column; gap: 4px; }
+.contact { background: rgba(255,255,255,.35); border-left: 4px solid var(--rust); padding: 3px 5px; font-size: 12px; }
+.contact b { font-size: 13px; }
+.contact .enemybar { height: 6px; background: #cbb386; margin-top: 3px; border: 1px solid var(--ink); }
+.contact .enemybar i { display: block; height: 100%; background: var(--rust); }
+.contact.sunk { opacity: .5; border-left-color: #7e8d85; text-decoration: line-through; }
+.portline { display: flex; justify-content: space-between; font-size: 12px; font-weight: 700; }
+.eventlog { font-size: 11px; line-height: 1.35; color: #4f4330; }
+.eventlog div { border-top: 1px dotted #a88e60; padding: 3px 0 2px; }
 
-/* Bottom strip: every control the judge needs is printed where the cursor lands. */
-#toolbelt { position: absolute; left: 0; right: 0; bottom: 0; height: 44px; display: flex; align-items: center; gap: 7px; padding: 0 16px; font-size: 12px; color: var(--parchment); background: linear-gradient(0deg, #071e29, #0b2b38); border-top: 2px solid var(--brass); }
-.key { background: #17414c; border: 1px solid var(--brass); padding: 3px 7px; color: var(--gold); font-weight: 700; font-size: 11px; }
-.sep { opacity: .4; }
-.reload { margin-left: auto; color: var(--foam); font: 700 12px Georgia, serif; }
+#toolbar {
+  position: absolute; left: 0; bottom: 0; width: 1280px; height: 120px; z-index: 3;
+  background: var(--deep); color: var(--paper); border-top: 4px solid var(--gold);
+  display: flex; align-items: center; gap: 18px; padding: 0 18px;
+}
+.gunblock { width: 220px; flex: none; }
+.gunblock > span, .windblock > span { display: block; font-size: 11px; color: #8db8bc; letter-spacing: 2px; }
+.gunbar { height: 15px; margin-top: 6px; border: 2px solid var(--gold); background: #233d4b; }
+.gunbar i { display: block; height: 100%; background: var(--gold); }
+.gunblock b { display: inline-block; margin-top: 5px; font-size: 15px; color: var(--gold); }
+.keyrow { flex: 1; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 14px; font-weight: 700; }
+.key { display: inline-block; padding: 4px 8px; background: var(--paper); color: var(--ink); border: 2px solid var(--ink); box-shadow: 2px 2px 0 var(--gold); font-size: 13px; }
+.windblock { width: 180px; flex: none; text-align: right; }
+.windblock strong { display: block; font-size: 19px; margin-top: 4px; color: var(--gold); }
 
-/* Overlays for the harbour ledger, the opening and the result. */
-.overlay { position: absolute; inset: 0; display: grid; place-items: center; background: rgba(2, 12, 20, .72); z-index: 5; }
+.overlay { position: absolute; inset: 0; z-index: 6; display: grid; place-items: center; background: rgba(6, 21, 30, .74); }
 .hidden { display: none !important; }
-#portmodal { background: rgba(2, 12, 20, .48); }
-#portmodal .sheet { width: 700px; padding: 18px 26px 20px; }
-#portmodal .traderow { padding: 5px 7px; margin-bottom: 4px; }
-#portmodal .sheetfoot { margin-top: 12px; }
-.sheet, .introcard { width: 720px; background: linear-gradient(160deg, #103442, #061c28); border: 2px solid var(--brass); box-shadow: 0 18px 50px #000, inset 0 0 40px rgba(0, 0, 0, .5); padding: 24px 30px; text-align: center; }
-.sheet h2, .introcard h1 { font: 800 30px Georgia, serif; letter-spacing: 3px; color: var(--gold); margin: 0 0 6px; }
-.sheet p { margin: 0 0 18px; color: var(--dim); font-size: 13px; }
-.sheetgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 26px; text-align: left; }
-.sheetgrid h3 { font-size: 11px; letter-spacing: 2px; color: var(--brass); margin: 0 0 8px; }
-.traderow { display: flex; align-items: center; gap: 8px; padding: 7px; margin-bottom: 5px; background: rgba(24, 61, 72, .7); font-size: 12px; }
-.traderow span:first-child { flex: 1; }
-button { font: 700 11px "Lato", sans-serif; letter-spacing: 1px; background: linear-gradient(180deg, #e2b563, #a97932); color: #112b34; border: 1px solid #f6da9c; padding: 7px 12px; cursor: pointer; }
-button:hover { filter: brightness(1.12); }
-button:disabled { opacity: .4; cursor: default; }
-.sheetfoot { margin-top: 18px; display: flex; gap: 12px; justify-content: center; }
-.introcard { width: 660px; padding: 30px 44px 34px; }
-.introcrest { width: 62px; height: 62px; margin: 0 auto 12px; font-size: 21px; }
-.subtitle { color: var(--brass); letter-spacing: 4px; font-size: 11px; margin: 0 0 16px !important; }
-.introcard p { color: var(--parchment); line-height: 1.5; font-size: 14px; }
-.introkeys { display: flex; flex-wrap: wrap; gap: 7px; justify-content: center; color: var(--dim); font-size: 11px; margin: 18px 0; }
-.introkeys span { padding: 3px 6px; border: 1px solid var(--brass); color: var(--gold); }
-#endtext { color: var(--parchment); }
+.introcard {
+  width: 690px; padding: 30px 42px 34px; text-align: center;
+  background: var(--paper); color: var(--ink); border: 6px solid var(--ink);
+  box-shadow: 12px 12px 0 rgba(241,185,62,.85);
+}
+.introcrest { width: 74px; height: 74px; font-size: 32px; margin: 0 auto 14px; }
+.introcard h1 { margin: 0; font-size: 48px; letter-spacing: 2px; color: var(--deep); }
+.introcard .subtitle { font-size: 13px; letter-spacing: 5px; font-weight: 800; color: #9c4d2e; margin: 6px 0 18px; }
+.introcard p { font-size: 16px; line-height: 1.5; }
+.introkeys { display: flex; flex-wrap: wrap; justify-content: center; gap: 7px; margin: 18px 0; font-size: 13px; align-items: center; }
+button {
+  background: var(--rust); color: #fff4d8; border: 3px solid var(--ink); box-shadow: 4px 4px 0 var(--ink);
+  font: 800 17px "Trebuchet MS", sans-serif; padding: 10px 18px; cursor: pointer;
+}
+button:hover { background: var(--gold); color: var(--deep); }
+.sheet {
+  width: 890px; padding: 24px 30px 22px; background: var(--paper); color: var(--ink);
+  border: 6px solid var(--ink); box-shadow: 12px 12px 0 rgba(241,185,62,.85);
+}
+.sheet h2 { margin: 0; font-size: 34px; color: var(--deep); }
+.sheet > p { margin: 2px 0 18px; font-size: 15px; color: #715632; }
+.sheetgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 26px; }
+.sheet h3 { margin: 0 0 10px; font-size: 17px; letter-spacing: 2px; color: var(--rust); border-bottom: 3px double var(--ink); }
+.marketrow, .crewrow { display: flex; align-items: center; gap: 8px; margin-bottom: 9px; font-size: 15px; font-weight: 700; }
+.marketrow span, .crewrow span { flex: 1; }
+.marketrow em, .crewrow em { font-style: normal; color: #806640; font-size: 13px; }
+button.small { font-size: 13px; padding: 5px 10px; box-shadow: 2px 2px 0 var(--ink); }
+.sheetfoot { display: flex; justify-content: flex-end; gap: 14px; margin-top: 20px; border-top: 3px double var(--ink); padding-top: 16px; }

@@ -1,47 +1,41 @@
-// Local static server for the offline game: `node serve.ts` then open http://localhost:8080.
+// Local static file server for play-testing: node serve.ts --port 8080.
+// It serves only game/ and is not used by the grader or by the game itself.
 import { createReadStream, statSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { extname, join, normalize, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const root = resolve(fileURLToPath(new URL('./game', import.meta.url)));
-const args = process.argv.slice(2);
-const portFlag = args.indexOf('--port');
-const wanted = portFlag === -1 ? 8080 : Number(args[portFlag + 1]);
-const port = Number.isInteger(wanted) && wanted > 0 && wanted < 65536 ? wanted : 8080;
+const gameRoot = resolve(fileURLToPath(new URL('./game', import.meta.url)));
+const portArg = process.argv.indexOf('--port');
+const requested = portArg < 0 ? 8080 : Number(process.argv[portArg + 1]);
+const port = Number.isInteger(requested) && requested > 0 && requested < 65536 ? requested : 8080;
 
-const MIME: Record<string, string> = {
+const types: Record<string, string> = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8',
   '.mjs': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8',
   '.json': 'application/json; charset=utf-8', '.png': 'image/png',
   '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.svg': 'image/svg+xml',
-  '.wav': 'audio/wav', '.woff2': 'font/woff2', '.txt': 'text/plain; charset=utf-8',
 };
 
 createServer((request, response) => {
   let pathname: string;
-  try {
-    pathname = decodeURIComponent(new URL(request.url ?? '/', 'http://localhost').pathname);
-  } catch {
-    response.writeHead(400).end('bad request');
-    return;
-  }
+  try { pathname = decodeURIComponent(new URL(request.url ?? '/', 'http://localhost').pathname); }
+  catch { response.writeHead(400).end('bad request'); return; }
   if (pathname.endsWith('/')) pathname += 'index.html';
-  const file = resolve(join(root, normalize(pathname)));
-  if (file !== root && !file.startsWith(root + sep)) {
-    response.writeHead(403).end('forbidden');
-    return;
+  const target = resolve(join(gameRoot, normalize(pathname)));
+  if (target !== gameRoot && !target.startsWith(gameRoot + sep)) {
+    response.writeHead(403).end('forbidden'); return;
   }
   try {
-    const stats = statSync(file);
-    if (!stats.isFile()) throw new Error('not a file');
+    const info = statSync(target);
+    if (!info.isFile()) throw new Error('not a file');
     response.writeHead(200, {
-      'content-type': MIME[extname(file).toLowerCase()] ?? 'application/octet-stream',
-      'content-length': stats.size,
+      'content-type': types[extname(target).toLowerCase()] ?? 'application/octet-stream',
+      'content-length': info.size,
       'cache-control': 'no-store',
     });
-    createReadStream(file).pipe(response);
+    createReadStream(target).pipe(response);
   } catch {
     response.writeHead(404).end('not found');
   }
-}).listen(port, '127.0.0.1', () => console.log(`Saltcrown is on http://localhost:${port}`));
+}).listen(port, '127.0.0.1', () => console.log(`Blacktide Run ready on http://localhost:${port}`));

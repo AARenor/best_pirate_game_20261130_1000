@@ -1,11 +1,10 @@
-// Saltcrown's helm: input, the game clock and the loop that draws chart and ledger together.
-import { createWind, advanceWind, windDrive } from './wind.js';
-import { createPlayerShip, createRaiders, stepPlayerShip, stepRaiders } from './ship.js';
-import { createWorld, toScreen, toWorld, drawSea } from './sea.js';
-import { createGuns, pointGuns, fireCannons, enemyVolley, advanceCannons, drawAimingArc, drawShells } from './combat.js';
-import { createEconomy, cargoWeight, buyGood, sellGood, hireSailor, repairHull } from './trade.js';
+// Blacktide Run: helm, game clock and the loop that joins chart, ships, guns and ledger.
+import { createWind, advanceWind, describeWindPoint } from './wind.js';
+import { createPlayerShip, createRaiders, stepPlayerShip, stepRaiders, drawShip, drawWake, drawShipLabel } from './ships.js';
+import { createChartWorld, toScreen, toWorld, drawSky, drawChart, VIEW_W, VIEW_H } from './chart.js';
+import { createGuns, pointGuns, fireCannons, enemyVolley, advanceCannons, drawAimingArc, drawShells, drawHitLabels } from './gunnery.js';
+import { createEconomy, loadFactor, buyCargo, sellCargo, hireCrew, repairHull, crewTotal } from './economy.js';
 import { cacheDom, logEvent, updateHud, renderPortModal, showEnding } from './hud.js';
-import { drawMinimap } from './minimap.js';
 import { createAudio } from './audio.js';
 
 const canvas = document.getElementById('sea');
@@ -17,30 +16,33 @@ const keys = Object.create(null);
 
 let state = freshState();
 let lastFrame = performance.now();
-let hudClock = 0;
+let hudTimer = 0;
+let pointer = null;
 
 function freshState() {
-  const world = createWorld();
+  const world = createChartWorld();
   const player = createPlayerShip();
   return {
     world, player, raiders: createRaiders(), wind: createWind(), guns: createGuns(), econ: createEconomy(),
-    cam: { x: player.x, y: player.y }, input: { left: false, right: false },
-    elapsed: 0, timeLeft: 120, seals: 0, events: ['Cast off from Gullhaven. Three raiders carry the chart.'],
-    logDirty: true, started: false, ended: false, won: false, dockedPort: null,
-    driveHint: 'Trim to the wind for speed',
+    cam: { x: player.x, y: player.y }, seals: 0, timeLeft: 105, elapsed: 0,
+    events: ['Cast off from Gullhaven. Three privateers hold the chart.'],
+    logDirty: true, started: false, ended: false, dockedPort: null,
+    callout: { text: '', life: 0 }, drive: { quality: 1, trimFit: 1 },
   };
 }
 
 function resize() {
-  const scale = Math.min(window.innerWidth / 1280, window.innerHeight / 720);
+  const scale = Math.min(window.innerWidth / VIEW_W, window.innerHeight / VIEW_H);
   frame.style.transform = `scale(${scale})`;
 }
+function setCallout(text, life = 1.7) { state.callout = { text, life }; }
 
 function begin() {
   if (state.started) return;
   state.started = true;
   dom.intro.classList.add('hidden');
-  logEvent(state, 'The helm answers. Seek the raiders.');
+  setCallout('RAIDERS AHEAD', 2.4);
+  logEvent(state, 'Helm answers. Seek the raiders on the horizon.');
 }
 
 function restart() {
@@ -48,7 +50,80 @@ function restart() {
   dom.portmodal.classList.add('hidden');
   state = freshState();
   begin();
-  logEvent(state, 'A fresh voyage begins at Gullhaven.');
+  lastFrame = performance.now();
+}
+
+function finish(won) {
+  if (state.ended) return;
+  state.ended = true;
+  state.dockedPort = null;
+  dom.portmodal.classList.add('hidden');
+  showEnding(state, dom, won);
+  if (won) setCallout('THE CHART IS HOME!', 3);
+  audio.bell();
+}
+
+function dock() {
+  if (state.ended) return;
+  let nearest = null, best = Infinity;
+  for (const port of state.world.ports) {
+    const d = Math.hypot(port.x - state.player.x, port.y - state.player.y);
+    if (d < 160 && d < best) { nearest = port; best = d; }
+  }
+  if (!nearest) { logEvent(state, 'No harbour within hailing distance.'); return; }
+  state.dockedPort = nearest;
+  dom.portmodal.classList.remove('hidden');
+  renderPortModal(state, dom);
+  audio.coin();
+}
+
+function portAction(action) {
+  const econ = state.econ, port = state.dockedPort;
+  if (!port) return;
+  if (action === 'repair') {
+    if (repairHull(econ, state.player)) logEvent(state, `Hull mended at ${port.name}.`);
+  } else if (action === 'deliver') {
+    if (port.name === 'Gullhaven' && state.seals >= 3) { finish(true); return; }
+  } else if (action.startsWith('buy-')) {
+    if (buyCargo(econ, port, action.slice(4))) logEvent(state, `Bought goods at ${port.name}.`);
+  } else if (action.startsWith('sell-')) {
+    if (sellCargo(econ, port, action.slice(5))) logEvent(state, `Sold goods at ${port.name}.`);
+  } else if (action.startsWith('hire-')) {
+    if (hireCrew(econ, action.slice(5))) logEvent(state, 'A new hand joins the crew.');
+  }
+  audio.coin();
+  renderPortModal(state, dom);
+}
+
+function nearestRaider(maxRange = 560) {
+  let target = null, best = maxRange;
+  for (const raider of state.raiders) {
+    if (!raider.alive) continue;
+    const d = Math.hypot(raider.x - state.player.x, raider.y - state.player.y);
+    if (d < best) { best = d; target = raider; }
+  }
+  return target;
+}
+
+function autoAim() {
+  const target = nearestRaider();
+  if (!target) return;
+  const lead = state.player.speed / 140;
+  pointGuns(state.guns, target.x + Math.cos(target.heading) * target.speed * lead, target.y + Math.sin(target.heading) * target.speed * lead);
+}
+
+function shoot() {
+  if (state.ended || state.dockedPort || !state.started) return;
+  if (!pointer) autoAim();
+  const dx = state.guns.aim.x - state.player.x, dy = state.guns.aim.y - state.player.y;
+  const range = Math.hypot(dx, dy);
+  if (range > 560) {
+    const scale = 560 / range;
+    pointGuns(state.guns, state.player.x + dx * scale, state.player.y + dy * scale);
+  }
+  if (fireCannons(state.guns, state.player, state.econ.crew, audio, state.guns.aim)) {
+    setCallout('BROADSIDE!', .9);
+  }
 }
 
 function onImpact(shell) {
@@ -57,232 +132,210 @@ function onImpact(shell) {
     let struck = false;
     for (const raider of state.raiders) {
       if (!raider.alive) continue;
-      if (Math.hypot(raider.x - shell.tx, raider.y - shell.ty) < 58) {
+      if (Math.hypot(raider.x - shell.tx, raider.y - shell.ty) < 64) {
         raider.hp -= shell.power;
-        struck = true;
-        guns.hits++;
-        guns.hitFlash = 0.2;
-        guns.hitLabels.push({ x: raider.x, y: raider.y - 8, t: 0, text: raider.hp <= 0 ? 'STRIKE!' : `HIT · ${Math.round(shell.power)}`, strike: raider.hp <= 0 });
+        struck = true; guns.strikes++;
+        guns.hitFlash = .25;
+        guns.hits.push({ x: raider.x, y: raider.y, t: 0, text: raider.hp <= 0 ? 'RAIDER SUNK!' : `HIT · ${Math.round(shell.power)}`, strike: raider.hp <= 0 });
         audio.hit();
         if (raider.hp <= 0) {
           raider.alive = false;
           state.seals++;
-          state.econ.gold += 18;
-          logEvent(state, `${raider.name} strikes her colours! War seal ${state.seals}/3.`);
-          audio.bell();
+          state.econ.gold += 20;
+          setCallout(raider.name.toUpperCase() + ' STRIKES!', 2.1);
+          logEvent(state, `${raider.name} strikes her colours — sea seal ${state.seals}/3.`);
         } else {
-          logEvent(state, `${raider.name} takes a hit — ${Math.max(0, Math.round(raider.hp))} hull.`);
+          logEvent(state, `${raider.name} takes ${Math.round(shell.power)} damage.`);
         }
         break;
       }
     }
-    if (!struck) logEvent(state, 'Shot falls short — adjust the arc.');
-  } else if (Math.hypot(state.player.x - shell.tx, state.player.y - shell.ty) < 56) {
+    if (!struck) logEvent(state, 'Shot falls wide — walk the arc onto the sail.');
+  } else if (Math.hypot(state.player.x - shell.tx, state.player.y - shell.ty) < 52) {
     state.player.hull = Math.max(0, state.player.hull - shell.power);
-    guns.shake = 9;
-    guns.hitFlash = 0.24;
-    guns.hitLabels.push({ x: state.player.x, y: state.player.y - 8, t: 0, text: 'HULL HIT', strike: true });
-    logEvent(state, `Raider fire aboard! Hull ${Math.round(state.player.hull)}%.`);
+    guns.shake = 10;
+    guns.hits.push({ x: state.player.x, y: state.player.y, t: 0, text: 'HULL HIT!', strike: true });
+    logEvent(state, `Enemy fire aboard — hull ${Math.round(state.player.hull)}%.`);
     audio.hit();
     if (state.player.hull <= 0) finish(false);
   }
 }
 
-function finish(won) {
-  state.ended = true;
-  state.won = won;
-  state.dockedPort = null;
-  dom.portmodal.classList.add('hidden');
-  showEnding(state, dom, won);
-  audio.bell();
-}
-
-function dock() {
-  let best = null;
-  let bestDist = Infinity;
-  for (const port of state.world.ports) {
-    const d = Math.hypot(port.x - state.player.x, port.y - state.player.y);
-    if (d < 130 && d < bestDist) { best = port; bestDist = d; }
-  }
-  if (!best) { logEvent(state, 'No harbour within hailing distance.'); return; }
-  state.dockedPort = best;
-  dom.portmodal.classList.remove('hidden');
-  renderPortModal(state, dom);
-  audio.coin();
-}
-
-function modalAction(action) {
-  const econ = state.econ;
-  const port = state.dockedPort;
-  if (!port) return;
-  if (action === 'repair') {
-    if (repairHull(econ, state.player)) logEvent(state, `Hull mended at ${port.name}.`);
-  } else if (action === 'deliver') {
-    if (port.name === 'Gullhaven' && state.seals >= 3) { finish(true); return; }
-  } else if (action.startsWith('buy-')) {
-    if (buyGood(econ, action.slice(4), port)) logEvent(state, `Bought cargo at ${port.name}.`);
-  } else if (action.startsWith('sell-')) {
-    if (sellGood(econ, action.slice(5), port)) logEvent(state, `Sold cargo at ${port.name}.`);
-  } else if (action.startsWith('hire-')) {
-    if (hireSailor(econ, action.slice(5))) logEvent(state, `A new sailor joins the crew.`);
-  } else return;
-  audio.coin();
-  renderPortModal(state, dom);
-}
-
 function update(dt) {
   const { player, raiders, wind, guns, world } = state;
   state.elapsed += dt;
-  advanceWind(wind, dt, state.elapsed);
-  const load = cargoWeight(state.econ);
-  state.input.left = !!keys.a || !!keys.arrowleft;
-  state.input.right = !!keys.d || !!keys.arrowright;
-  if (keys.w || keys.arrowup) player.trim = Math.min(1, player.trim + dt * 0.7);
-  if (keys.s || keys.arrowdown) player.trim = Math.max(0, player.trim - dt * 0.7);
-  const drive = stepPlayerShip(player, wind, state.input, load, state.econ.crew, dt, world);
-  if (drive.off > 2.35) state.driveHint = 'In irons — bear away and set sails';
-  else if (player.trim < drive.bestTrim - 0.15) state.driveHint = 'Hoist the sails into the wind';
-  else if (player.trim > drive.bestTrim + 0.2) state.driveHint = 'Ease the sheets — too much canvas';
-  else if (drive.trimFit > 0.85) state.driveHint = 'Drawing fine — close-hauled speed';
-  else state.driveHint = 'Wind on the beam — mind the helm';
+  advanceWind(wind, dt);
+  if (state.callout.life > 0) state.callout.life -= dt;
+  if (state.dockedPort) return;
+
+  const input = {
+    turn: (keys.d || keys.arrowright ? 1 : 0) - (keys.a || keys.arrowleft ? 1 : 0),
+    trimUp: !!(keys.w || keys.arrowup), trimDown: !!(keys.s || keys.arrowdown),
+  };
+  state.drive = stepPlayerShip(player, wind, input, loadFactor(state.econ), state.econ.crew, dt);
+  if (!pointer) autoAim();
   stepRaiders(raiders, player, dt, (enemy, target) => enemyVolley(enemy, target, guns));
   advanceCannons(guns, dt, onImpact);
   state.timeLeft -= dt;
   if (state.timeLeft <= 0) { state.timeLeft = 0; finish(false); return; }
-  state.cam.x += (player.x - state.cam.x) * Math.min(1, dt * 3.5);
-  state.cam.y += (player.y - state.cam.y) * Math.min(1, dt * 3.5);
-  const near = world.ports.find((p) => Math.hypot(p.x - player.x, p.y - player.y) < 130);
-  if (near && state.seals >= 3 && near.name === 'Gullhaven') state.objectiveHint = 'Chart aboard — press E at Gullhaven';
-  else state.objectiveHint = '';
-  if (keys.space) {
-    let target = null;
-    let dmin = 370;
-    for (const raider of raiders) {
-      if (!raider.alive) continue;
-      const d = Math.hypot(raider.x - player.x, raider.y - player.y);
-      if (d < dmin) { target = raider; dmin = d; }
-    }
-    if (target) pointGuns(guns, target.x + Math.cos(target.heading) * target.speed * 0.32, target.y + Math.sin(target.heading) * target.speed * 0.32, player);
-    fireCannons(guns, player, state.econ.crew, audio, 1);
-  }
+  state.cam.x += (player.x - state.cam.x) * Math.min(1, dt * 4);
+  state.cam.y += (player.y - state.cam.y) * Math.min(1, dt * 4);
 }
 
+function drawCompass(ctx, wind, drive) {
+  const x = 632, y = 520;
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.fillStyle = 'rgba(10,29,41,.85)';
+  ctx.strokeStyle = '#f4c04a'; ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.arc(0, 0, 35, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+  ctx.rotate(wind.dir);
+  ctx.strokeStyle = '#f4c04a'; ctx.lineWidth = 5;
+  ctx.beginPath(); ctx.moveTo(-23, 0); ctx.lineTo(23, 0); ctx.stroke();
+  ctx.fillStyle = '#f4e3bd';
+  ctx.beginPath(); ctx.moveTo(26, 0); ctx.lineTo(13, -9); ctx.lineTo(13, 9); ctx.closePath(); ctx.fill();
+  ctx.restore();
+  ctx.font = 'bold 13px "Trebuchet MS", sans-serif';
+  ctx.fillStyle = '#f4e3bd';
+  ctx.textAlign = 'center';
+  ctx.fillText(describeWindPoint(wind, state.player.heading, drive.quality).toUpperCase(), x, y + 51);
+  ctx.textAlign = 'left';
+}
 function draw() {
-  ctx.clearRect(0, 0, 1280, 720);
+  ctx.clearRect(0, 0, VIEW_W, VIEW_H);
   ctx.save();
-  const shake = state.guns.shake;
-  if (shake > 0) ctx.translate((Math.random() - 0.5) * shake, (Math.random() - 0.5) * shake);
-  drawSea(ctx, state.cam, state.world, state.player, state.raiders, state.guns, state.wind, state.elapsed);
-  const aim = toScreen(state.cam, state.guns.aim.x, state.guns.aim.y);
-  const ship = toScreen(state.cam, state.player.x, state.player.y);
+  drawSky(ctx, state.wind, state.player, state.raiders, state.elapsed);
+  drawChart(ctx, state.cam, state.world, state.elapsed);
+
+  const project = (x, y) => toScreen(state.cam, x, y);
+  for (const raider of state.raiders) {
+    if (!raider.alive) continue;
+    const p = project(raider.x, raider.y);
+    if (p.x < -100 || p.x > VIEW_W + 100 || p.y < 190 || p.y > 600) continue;
+    drawWake(ctx, p.x, p.y, raider.heading, raider.speed, state.elapsed);
+    drawShip(ctx, p.x, p.y, raider.heading, raider.kind, 1.12, state.elapsed);
+    drawShipLabel(ctx, p.x, p.y - 72, `${raider.name.toUpperCase()} · ${Math.max(0, Math.round(raider.hp))} HP`, '#ffdba0');
+  }
+
+  const pp = project(state.player.x, state.player.y);
+  drawWake(ctx, pp.x, pp.y, state.player.heading, state.player.speed, state.elapsed);
+  drawShip(ctx, pp.x, pp.y, state.player.heading, 0, 1.25, state.elapsed);
+  drawShipLabel(ctx, pp.x, pp.y + 66, 'MARROW WREN · UNDER SAIL', '#f4e3bd');
+
   ctx.save();
-  ctx.beginPath(); ctx.rect(0, 168, 1280, 508); ctx.clip();
-  drawAimingArc(ctx, ship, aim, state.guns.cooldown <= 0, state.elapsed);
-  drawShells(ctx, state.guns, (x, y) => toScreen(state.cam, x, y));
+  ctx.beginPath(); ctx.rect(0, 190, VIEW_W, 410); ctx.clip();
+  const aim = project(state.guns.aim.x, state.guns.aim.y);
+  drawAimingArc(ctx, pp, aim, state.guns.cooldown <= 0, state.elapsed);
+  drawShells(ctx, state.guns, project);
+  drawHitLabels(ctx, state.guns.hits, project);
   ctx.restore();
+  drawCompass(ctx, state.wind, state.drive);
+
+  if (state.callout.life > 0 && state.started) {
+    const alpha = Math.min(1, state.callout.life * 2);
+    ctx.save(); ctx.globalAlpha = alpha;
+    ctx.font = 'bold 36px "Trebuchet MS", sans-serif';
+    ctx.textAlign = 'center'; ctx.lineWidth = 10; ctx.strokeStyle = '#102b37';
+    ctx.strokeText(state.callout.text, 640, 276);
+    ctx.fillStyle = '#f4c04a';
+    ctx.fillText(state.callout.text, 640, 276);
+    ctx.textAlign = 'left'; ctx.restore();
+  }
   ctx.restore();
-  drawMinimap(state);
 }
 
 function loop(now) {
-  const dt = Math.min(0.05, Math.max(0, (now - lastFrame) / 1000));
-  lastFrame = now;
+  const dt = Math.min(.05, (now - lastFrame) / 1000 || 0);
   if (state.started && !state.ended && !state.dockedPort) update(dt);
+  else if (state.started) {
+    state.elapsed += dt;
+    advanceCannons(state.guns, dt, onImpact);
+    if (state.callout.life > 0) state.callout.life -= dt;
+  }
   draw();
-  hudClock += dt;
-  if (hudClock > 0.08) { updateHud(state, dom); hudClock = 0; }
+  hudTimer += dt;
+  if (hudTimer > .08) { updateHud(state, dom, state.drive); hudTimer = 0; }
   requestAnimationFrame(loop);
 }
 
-window.addEventListener('resize', resize);
-resize();
-
-window.addEventListener('keydown', (event) => {
-  const key = event.code === 'Space' ? 'space' : event.key.toLowerCase();
-  keys[key] = true;
-  if (['space', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright'].includes(key)) event.preventDefault();
-  if (key === 'enter' && !state.started) begin();
-  else if (key === 'r' && state.ended) restart();
-  else if (key === 'm') audio.toggle();
-  else if (key === 'e') {
-    if (state.dockedPort) { state.dockedPort = null; dom.portmodal.classList.add('hidden'); }
-    else if (state.started && !state.ended) dock();
-  }
-});
-window.addEventListener('keyup', (event) => { keys[event.code === 'Space' ? 'space' : event.key.toLowerCase()] = false; });
-canvas.addEventListener('mousemove', (event) => {
+function onPointer(event) {
   const rect = canvas.getBoundingClientRect();
-  const sx = (event.clientX - rect.left) * (1280 / rect.width);
-  const sy = (event.clientY - rect.top) * (720 / rect.height);
-  const worldPoint = toWorld(state.cam, sx, sy);
-  pointGuns(state.guns, worldPoint.x, worldPoint.y, state.player);
+  const sx = (event.clientX - rect.left) / rect.width * VIEW_W;
+  const sy = (event.clientY - rect.top) / rect.height * VIEW_H;
+  pointer = toWorld(state.cam, sx, sy);
+  pointGuns(state.guns, pointer.x, pointer.y);
+}
+
+function applyScene(scene) {
+  begin();
+  const player = state.player;
+  const target = state.raiders[0];
+  if (scene === 'port') {
+    player.x = state.world.ports[0].x - 40;
+    player.y = state.world.ports[0].y - 40;
+    state.econ.gold = 124;
+    state.dockedPort = state.world.ports[0];
+    dom.portmodal.classList.remove('hidden');
+    renderPortModal(state, dom);
+    logEvent(state, 'Cargo tallied: rum, spice and silk ready to trade.');
+  } else {
+    player.x = target.x - 215;
+    player.y = target.y + 115;
+    player.heading = Math.atan2(target.y - player.y, target.x - player.x);
+    player.trim = .78;
+    player.speed = 42;
+    state.cam.x = player.x + 18;
+    state.cam.y = player.y - 12;
+    autoAim();
+    logEvent(state, 'Iron Gull sighted ahead — guns trained on her sail.');
+    logEvent(state, 'Wind on the beam. Canvas drawing well.');
+    logEvent(state, 'Cast off from Gullhaven. Three privateers hold the chart.');
+    if (scene === 'broadside') {
+      state.raiders[1].hp = 46;
+      state.guns.hits.push({ x: target.x, y: target.y, t: .18, text: 'HIT · 30', strike: false });
+      state.guns.shells.push({ from: 'player', sx: player.x, sy: player.y, tx: target.x, ty: target.y, t: .36, duration: .8, power: 30, arc: .8 });
+      setCallout('BROADSIDE!', 4);
+    } else if (scene === 'victory') {
+      for (const raider of state.raiders) raider.alive = false;
+      state.seals = 3;
+      state.timeLeft = 41;
+      state.guns.shots = 17;
+      state.guns.strikes = 11;
+      logEvent(state, 'All three raiders sunk — the chart is recovered!');
+      finish(true);
+    } else {
+      setCallout('SINK THE RAIDERS', 4);
+    }
+  }
+  updateHud(state, dom, state.drive);
+}
+
+window.addEventListener('resize', resize);
+window.addEventListener('keydown', (e) => {
+  keys[e.key.toLowerCase()] = true;
+  if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', ' '].includes(e.key.toLowerCase())) e.preventDefault();
+  if (e.key === 'Enter' && !state.started) begin();
+  if (e.key.toLowerCase() === 'm') audio.toggle();
+  if (e.key.toLowerCase() === 'r' && state.ended) restart();
+  if (e.key.toLowerCase() === 'e') {
+    if (state.dockedPort) { dom.portmodal.classList.add('hidden'); state.dockedPort = null; }
+    else dock();
+  }
+  if (e.code === 'Space') shoot();
 });
-canvas.addEventListener('mousedown', () => {
-  if (state.started && !state.ended && !state.dockedPort) fireCannons(state.guns, state.player, state.econ.crew, audio, 1);
-});
+window.addEventListener('keyup', (e) => { keys[e.key.toLowerCase()] = false; });
+canvas.addEventListener('mousemove', onPointer);
+canvas.addEventListener('mousedown', (e) => { onPointer(e); shoot(); });
 dom.start.addEventListener('click', begin);
 dom.again.addEventListener('click', restart);
-dom.leaveport.addEventListener('click', () => { state.dockedPort = null; dom.portmodal.classList.add('hidden'); });
-dom.marketrows.addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) modalAction(b.dataset.act); });
-dom.crewrows.addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) modalAction(b.dataset.act); });
-dom.deliver.addEventListener('click', () => modalAction('deliver'));
+dom.leaveport.addEventListener('click', () => { dom.portmodal.classList.add('hidden'); state.dockedPort = null; });
+dom.deliver.addEventListener('click', () => portAction('deliver'));
+dom.portmodal.addEventListener('click', (e) => {
+  const action = e.target && e.target.dataset ? e.target.dataset.action : null;
+  if (action) portAction(action);
+});
 
-// The same scenes the game plays through, exposed so screenshots can be taken of real renders.
-window.__saltcrown = {
-  get state() { return state; },
-  begin, restart, dock, fire: () => fireCannons(state.guns, state.player, state.econ.crew, audio, 1),
-  setScene(name) {
-    state = freshState();
-    dom.endcard.classList.add('hidden');
-    dom.portmodal.classList.add('hidden');
-    begin();
-    const { player, raiders, guns } = state;
-    if (name === 'cover') {
-      player.x = 1830; player.y = 980; player.heading = 0.42; player.speed = 72; player.trim = 0.85;
-      raiders[0].x = 2080; raiders[0].y = 880; raiders[0].hp = 34; raiders[0].heading = 2.7;
-      state.seals = 1; state.timeLeft = 96;
-      state.events = ['Red Gull sighted to windward', 'Broadside primed — brass arc on the water', 'War seal 1/3 secured'];
-      state.cam.x = player.x; state.cam.y = player.y;
-      pointGuns(guns, raiders[0].x, raiders[0].y, player);
-      fireCannons(guns, player, state.econ.crew, audio, 1);
-      guns.shells.forEach((shell) => { shell.t = 0.38; });
-      guns.cooldown = 0.42;
-      guns.hitLabels.push({ x: raiders[0].x - 12, y: raiders[0].y - 12, t: 0.12, text: 'HIT · 11', strike: false });
-      guns.splashes.push({ x: 2040, y: 930, t: 0.28, from: 'player' });
-    } else if (name === 'battle') {
-      player.x = 2200; player.y = 1450; player.heading = 0.3; player.speed = 61; player.trim = 0.75; player.hull = 72;
-      raiders[2].x = 2390; raiders[2].y = 1320; raiders[2].hp = 26; raiders[2].heading = 2.4;
-      raiders[0].alive = false; raiders[1].alive = false;
-      state.seals = 2; state.timeLeft = 48;
-      state.events = ['Iron Marina closes from the east', 'Two seals secured — one raider left', 'Gunners report a solid hit'];
-      state.cam.x = player.x; state.cam.y = player.y;
-      pointGuns(guns, raiders[2].x, raiders[2].y, player);
-      fireCannons(guns, player, state.econ.crew, audio, 1);
-      guns.shells.forEach((shell) => { shell.t = 0.3; });
-      guns.cooldown = 0.36;
-      guns.hitLabels.push({ x: raiders[2].x - 10, y: raiders[2].y - 14, t: 0.06, text: 'HIT · 11', strike: false });
-      guns.splashes.push({ x: 2385, y: 1326, t: 0.35, from: 'player' });
-      guns.splashes.push({ x: 2260, y: 1490, t: 0.6, from: 'enemy' });
-    } else if (name === 'port') {
-      const port = state.world.ports[1];
-      player.x = port.x + 35; player.y = port.y + 20; player.speed = 0; player.trim = 0.5;
-      state.seals = 1; state.timeLeft = 112;
-      state.econ.gold = 92;
-      state.econ.cargo.rum = 4; state.econ.cargo.spice = 3;
-      state.cam.x = player.x; state.cam.y = player.y;
-      state.events = ['Made fast at Marrouq', 'Spice chests fetch a fine price here'];
-      dock();
-    } else if (name === 'victory') {
-      state.seals = 3; state.timeLeft = 64;
-      state.raiders.forEach((r) => { r.alive = false; });
-      state.guns.shotsFired = 9; state.guns.hits = 7; state.econ.gold = 114;
-      state.player.x = 1500; state.player.y = 1120; state.player.speed = 0;
-      state.cam.x = state.player.x; state.cam.y = state.player.y;
-      state.events = ['Three raiders lie beneath the tide', 'The stolen chart is secured', 'Gullhaven ahead — the voyage is won'];
-      finish(true);
-    }
-    updateHud(state, dom);
-  },
-};
-
+resize();
+const scene = new URLSearchParams(location.search).get('scene');
+if (scene) applyScene(scene);
 requestAnimationFrame(loop);
