@@ -8,7 +8,7 @@ export function hullSpeed(efficiency, trim, sailsCrew, weight) {
   const crewF = sailCrewFactor(sailsCrew);
   const weightF = 1 - Math.min(0.42, weight / 40);
   const trimF = 0.28 + 0.72 * trim;
-  return 16.2 * efficiency * crewF * weightF * trimF;
+  return 28 * efficiency * crewF * weightF * trimF;
 }
 
 export function knotsOf(speed) {

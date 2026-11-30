@@ -47,6 +47,7 @@ export function drawChartedSea(ctx, sea, ship, swell, windHere, windFar) {
   drawSeaBody(ctx, view);
   drawSunPath(ctx, view);
   drawWaveRanks(ctx, view, swell);
+  drawCopperGlints(ctx, view, swell);
   drawRhumbLines(ctx, ship, view);
   drawShallows(ctx, sea, ship, view);
   drawSoundings(ctx, sea, ship, view);
@@ -101,33 +102,41 @@ function puff(ctx, x, y, rx, ry) {
 
 function drawSeaBody(ctx, view) {
   const sea = ctx.createLinearGradient(0, view.horizon, 0, view.h);
-  sea.addColorStop(0, '#f0b48a');
-  sea.addColorStop(0.05, '#c46a58');
-  sea.addColorStop(0.14, '#3e6e78');
-  sea.addColorStop(0.4, '#1a4e5c');
-  sea.addColorStop(1, '#071c2c');
+  sea.addColorStop(0, '#f3c09a');
+  sea.addColorStop(0.04, '#c45a48');
+  sea.addColorStop(0.12, '#3d5e68');
+  sea.addColorStop(0.28, '#1c4558');
+  sea.addColorStop(0.55, '#0e2e40');
+  sea.addColorStop(1, '#061422');
   ctx.fillStyle = sea;
   ctx.fillRect(0, view.horizon, view.w, view.h - view.horizon);
 
-  ctx.strokeStyle = 'rgba(255, 214, 170, 0.85)';
-  ctx.lineWidth = 2;
+  const sheen = ctx.createLinearGradient(0, view.horizon, 0, view.horizon + 70);
+  sheen.addColorStop(0, 'rgba(255, 214, 170, 0.28)');
+  sheen.addColorStop(1, 'rgba(255, 214, 170, 0)');
+  ctx.fillStyle = sheen;
+  ctx.fillRect(0, view.horizon, view.w, 70);
+
+  ctx.strokeStyle = 'rgba(255, 228, 196, 0.9)';
+  ctx.lineWidth = 2.2;
   ctx.beginPath();
-  ctx.moveTo(274, view.horizon + 1);
-  ctx.lineTo(1006, view.horizon + 1);
+  ctx.moveTo(250, view.horizon + 1);
+  ctx.lineTo(1030, view.horizon + 1);
   ctx.stroke();
 }
 
 function drawSunPath(ctx, view) {
   ctx.save();
-  const path = ctx.createLinearGradient(430, view.horizon, 520, view.h);
-  path.addColorStop(0, 'rgba(255, 210, 150, 0.42)');
-  path.addColorStop(1, 'rgba(255, 180, 90, 0)');
+  const path = ctx.createLinearGradient(400, view.horizon, 560, view.h);
+  path.addColorStop(0, 'rgba(255, 220, 160, 0.55)');
+  path.addColorStop(0.35, 'rgba(255, 186, 110, 0.22)');
+  path.addColorStop(1, 'rgba(255, 170, 80, 0)');
   ctx.fillStyle = path;
   ctx.beginPath();
-  ctx.moveTo(448, view.horizon + 2);
-  ctx.lineTo(488, view.horizon + 2);
-  ctx.lineTo(620, view.h);
-  ctx.lineTo(300, view.h);
+  ctx.moveTo(430, view.horizon + 2);
+  ctx.lineTo(506, view.horizon + 2);
+  ctx.lineTo(680, view.h);
+  ctx.lineTo(250, view.h);
   ctx.closePath();
   ctx.fill();
   ctx.restore();
@@ -135,29 +144,66 @@ function drawSunPath(ctx, view) {
 
 function drawWaveRanks(ctx, view, swell) {
   ctx.save();
-  for (let row = 0; row < 16; row++) {
-    const t = row / 15;
-    const y = view.horizon + 14 + Math.pow(t, 1.12) * (view.h - view.horizon - 36);
-    const gap = 36 + t * 54;
-    const alpha = 0.07 + t * 0.16;
-    ctx.strokeStyle = `rgba(236, 224, 196, ${alpha})`;
-    ctx.lineWidth = 1 + t * 1.3;
-    for (let x = 250; x < 1060; x += gap) {
-      const wob = Math.sin(x * 0.017 + swell.phase * 1.1 + row * 0.7) * (1.5 + t * 3.5);
+  for (let row = 0; row < 18; row++) {
+    const t = row / 17;
+    const y = view.horizon + 10 + Math.pow(t, 1.08) * (view.h - view.horizon - 28);
+    const gap = 28 + t * 46;
+    const alpha = 0.1 + t * 0.28;
+    const lift = 2 + t * 5;
+    ctx.lineWidth = 1.2 + t * 2.1;
+    for (let x = 240; x < 1080; x += gap) {
+      const wob = Math.sin(x * 0.02 + swell.phase * 1.3 + row * 0.8) * (1.2 + t * 4);
+      ctx.strokeStyle = `rgba(18, 28, 36, ${0.12 + t * 0.18})`;
+      ctx.beginPath();
+      ctx.moveTo(x, y + wob + 2);
+      ctx.quadraticCurveTo(x + gap * 0.42, y + wob - lift, x + gap * 0.86, y + wob + 2);
+      ctx.stroke();
+      ctx.strokeStyle = `rgba(255, 236, 210, ${alpha})`;
       ctx.beginPath();
       ctx.moveTo(x, y + wob);
-      ctx.quadraticCurveTo(x + gap * 0.45, y + wob - (2 + t * 3), x + gap * 0.82, y + wob + 1);
+      ctx.quadraticCurveTo(x + gap * 0.4, y + wob - lift, x + gap * 0.84, y + wob + 1);
       ctx.stroke();
     }
+  }
+  ctx.lineWidth = 3.4;
+  for (let band = 0; band < 4; band++) {
+    const y = view.h - 36 - band * 28;
+    ctx.strokeStyle = band % 2 === 0 ? 'rgba(255, 244, 224, 0.55)' : 'rgba(255, 220, 180, 0.38)';
+    ctx.beginPath();
+    ctx.moveTo(270, y);
+    for (let x = 270; x <= 1010; x += 24) {
+      const wob = Math.sin(x * 0.03 + swell.phase + band) * 3.5;
+      ctx.lineTo(x, y + wob - (x % 48 < 24 ? 4 : 0));
+    }
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+function drawCopperGlints(ctx, view, swell) {
+  ctx.save();
+  for (let i = 0; i < 70; i++) {
+    const col = i % 10;
+    const row = Math.floor(i / 10);
+    const t = 0.08 + (row / 7) * 0.86;
+    const y = view.horizon + 18 + Math.pow(t, 1.15) * (view.h - view.horizon - 40);
+    const x = 280 + col * 72 + Math.sin(row * 1.7 + swell.phase + i) * 10;
+    if (x < 270 || x > 1010) continue;
+    const onPath = x > 340 && x < 620;
+    const a = (onPath ? 0.55 : 0.22) * (0.35 + t * 0.65);
+    ctx.fillStyle = onPath ? `rgba(255, 220, 160, ${a})` : `rgba(220, 236, 230, ${a * 0.7})`;
+    ctx.beginPath();
+    ctx.ellipse(x, y, 1.2 + t * 2.4, 0.6 + t * 0.5, 0.4, 0, Math.PI * 2);
+    ctx.fill();
   }
   ctx.restore();
 }
 
 function drawRhumbLines(ctx, ship, view) {
   ctx.save();
-  ctx.strokeStyle = 'rgba(243, 226, 186, 0.34)';
-  ctx.lineWidth = 1.15;
-  ctx.setLineDash([7, 9]);
+  ctx.strokeStyle = 'rgba(243, 220, 170, 0.42)';
+  ctx.lineWidth = 1.35;
+  ctx.setLineDash([8, 10]);
   const y0 = Math.floor((ship.y - 180) / 100) * 100;
   for (let y = y0; y <= ship.y + 1000; y += 100) {
     const a = projectSea(ship.x - 980, y, ship, view);
@@ -253,28 +299,35 @@ function drawIslands(ctx, sea, ship, view) {
     if (p.x < 286 || p.x > 1000) continue;
     if (Math.hypot(p.x - view.shipScreenX, p.y - view.shipScreenY) < 120) continue;
     const ink = ISLAND_INK[island.id] || ISLAND_INK.cinder;
-    const rw = 18 + 30 * p.scale;
-    const rh = 8 + 13 * p.scale;
+    const rw = 26 + 40 * p.scale;
+    const rh = 11 + 16 * p.scale;
     ctx.save();
     ctx.translate(p.x, p.y);
+    ctx.fillStyle = 'rgba(8, 16, 22, 0.28)';
+    ctx.beginPath();
+    ctx.ellipse(4, 6, rw * 1.3, rh * 0.7, 0, 0, Math.PI * 2);
+    ctx.fill();
     ctx.fillStyle = ink.sand;
     ctx.beginPath();
-    blob(ctx, rw * 1.25, rh * 1.35, island.x);
+    blob(ctx, rw * 1.3, rh * 1.45, island.x);
     ctx.fill();
     ctx.fillStyle = ink.land;
     ctx.beginPath();
-    blob(ctx, rw, rh, island.x + 3);
+    blob(ctx, rw, rh * 1.15, island.x + 3);
     ctx.fill();
     ctx.fillStyle = ink.top;
     ctx.beginPath();
-    ctx.ellipse(-rw * 0.12, -rh * 0.15, rw * 0.42, rh * 0.46, 0, 0, Math.PI * 2);
+    ctx.moveTo(-rw * 0.35, -rh * 0.1);
+    ctx.lineTo(-rw * 0.05, -rh * 1.7);
+    ctx.lineTo(rw * 0.42, rh * 0.05);
+    ctx.closePath();
     ctx.fill();
     if (ink.pier) {
       ctx.fillStyle = '#5a3a22';
-      ctx.fillRect(rw * 0.35, rh * 0.1, rw * 0.7, 2.4);
+      ctx.fillRect(rw * 0.35, rh * 0.15, rw * 0.85, 3);
     }
     ctx.restore();
-    paintSeaLabel(ctx, island.name, p.x, p.y - rh - 12, 12, '#fff6e4');
+    paintSeaLabel(ctx, island.name, p.x, p.y - rh - 18, 13, '#fff6e4');
   }
 }
 

@@ -4,7 +4,7 @@ export function createEnemySails() {
   return {
     name: 'Vellum',
     x: 1240,
-    y: 1460,
+    y: 1180,
     heading: Math.PI,
     hull: 100,
     maxHull: 100,

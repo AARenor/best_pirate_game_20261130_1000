@@ -7,19 +7,19 @@ export function drawWake(ctx, ship) {
   for (const mark of ship.wake) {
     const p = projectSea(mark.x, mark.y, ship);
     const life = mark.life < 0 ? 0 : mark.life;
-    const spread = (1 - life) * 16 + 5;
+    const spread = (1 - life) * 22 + 8;
     ctx.save();
     ctx.translate(p.x, p.y);
     ctx.rotate(ship.heading);
-    ctx.strokeStyle = `rgba(255, 246, 228, ${0.15 + life * 0.55})`;
-    ctx.lineWidth = 1.6 + life * 1.4;
+    ctx.strokeStyle = `rgba(255, 244, 220, ${0.2 + life * 0.6})`;
+    ctx.lineWidth = 2.2 + life * 2;
     ctx.beginPath();
-    ctx.moveTo(-spread, 4);
-    ctx.quadraticCurveTo(0, -3, spread, 4);
+    ctx.moveTo(-spread, 6);
+    ctx.quadraticCurveTo(0, -4, spread, 6);
     ctx.stroke();
-    ctx.fillStyle = `rgba(255, 250, 236, ${life * 0.35})`;
+    ctx.fillStyle = `rgba(255, 248, 230, ${life * 0.45})`;
     ctx.beginPath();
-    ctx.ellipse(0, 2, spread * 0.7, 2.2, 0, 0, Math.PI * 2);
+    ctx.ellipse(0, 3, spread * 0.85, 3.2, 0, 0, Math.PI * 2);
     ctx.fill();
     ctx.restore();
   }
@@ -27,29 +27,39 @@ export function drawWake(ctx, ship) {
 
 export function drawShipUnderSail(ctx, ship, windFrom, bob) {
   const p = projectSea(ship.x, ship.y, ship);
-  const billow = Math.sin(windFrom) * 7;
+  const billow = Math.sin(windFrom - ship.heading) * 9;
+  const heel = billow * 0.011;
   ctx.save();
   ctx.translate(p.x, p.y + bob);
-  ctx.rotate(ship.heading);
-  ctx.scale(1.42, 1.42);
+  ctx.rotate(ship.heading + heel);
+  ctx.scale(2.2, 2.2);
   drawSquareRig(ctx, billow);
   ctx.restore();
-  paintName(ctx, 'MARROW', p.x, p.y + 52, '#fff1d4');
+  paintName(ctx, 'MARROW', p.x, p.y + 86, '#fff1d4');
   return p;
 }
 
 export function drawEnemySail(ctx, enemy, player, close) {
   const p = projectSea(enemy.x, enemy.y, player);
-  const scale = Math.max(0.85, p.scale * 1.7);
+  const scale = Math.max(1.05, p.scale * 2.15);
   drawLateenOnChart(ctx, p.x, p.y, scale, enemy.heading);
-  if (close) paintName(ctx, 'VELLUM', p.x + 54, p.y - 28, '#ffd0c4');
+  if (close) paintName(ctx, 'VELLUM', p.x + 62, p.y - 36, '#ffd0c4');
+  return p;
+}
+
+export function drawPicketSail(ctx, picket, player) {
+  const p = projectSea(picket.x, picket.y, player);
+  if (p.y < 200 || p.y > 740 || p.x < 280 || p.x > 1000) return p;
+  const scale = Math.max(0.7, p.scale * 1.55);
+  drawLugOnChart(ctx, p.x, p.y, scale, 0.4);
+  paintName(ctx, 'QUILL', p.x, p.y - 28 * scale - 8, '#d6e4ff');
   return p;
 }
 
 export function drawHorizonSail(ctx, kind, x, y) {
   ctx.save();
   ctx.translate(x, y);
-  ctx.scale(1.28, 1.28);
+  ctx.scale(1.18, 1.18);
   if (kind === 'lug') drawHorizonLug(ctx);
   else drawHorizonLateen(ctx);
   ctx.restore();
@@ -232,6 +242,56 @@ function drawLateenOnChart(ctx, x, y, scale, heading) {
   ctx.moveTo(-6, -62);
   ctx.lineTo(8, -56);
   ctx.lineTo(-6, -52);
+  ctx.fill();
+  ctx.restore();
+}
+function drawLugOnChart(ctx, x, y, scale, heading) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(heading);
+  ctx.scale(scale, scale);
+  ctx.fillStyle = 'rgba(8, 12, 18, 0.32)';
+  ctx.beginPath();
+  ctx.ellipse(1, 5, 12, 20, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.beginPath();
+  ctx.moveTo(0, -26);
+  ctx.lineTo(10, 6);
+  ctx.lineTo(6, 22);
+  ctx.lineTo(-6, 22);
+  ctx.lineTo(-10, 6);
+  ctx.closePath();
+  ctx.fillStyle = '#243044';
+  ctx.fill();
+  ctx.strokeStyle = '#101820';
+  ctx.lineWidth = 1.6;
+  ctx.stroke();
+  ctx.strokeStyle = '#1a2430';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(0, 2);
+  ctx.lineTo(0, -48);
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(-22, -40);
+  ctx.lineTo(18, -44);
+  ctx.lineTo(16, -12);
+  ctx.lineTo(-20, -8);
+  ctx.closePath();
+  const cloth = ctx.createLinearGradient(-22, -44, 18, -8);
+  cloth.addColorStop(0, '#1e3358');
+  cloth.addColorStop(0.5, '#4a6ea8');
+  cloth.addColorStop(1, '#1a2a48');
+  ctx.fillStyle = cloth;
+  ctx.fill();
+  ctx.strokeStyle = '#101820';
+  ctx.lineWidth = 1.3;
+  ctx.stroke();
+  ctx.fillStyle = '#f0d48a';
+  ctx.beginPath();
+  ctx.moveTo(0, -48);
+  ctx.lineTo(10, -42);
+  ctx.lineTo(0, -40);
   ctx.fill();
   ctx.restore();
 }

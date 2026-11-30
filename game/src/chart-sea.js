@@ -8,7 +8,7 @@ export function createChartSea() {
     islands: [
       { id: 'caldera', name: 'PORT CALDERA', x: 980, y: 340, buys: ['salt', 'copper'], sells: ['powder', 'timber'] },
       { id: 'cinder', name: 'CINDER CAY', x: 1320, y: 1180, buys: ['salt'], sells: ['timber'] },
-      { id: 'ledger', name: 'LEDGER ISLE', x: 1720, y: 820, buys: ['salt'], sells: ['copper'] },
+      { id: 'ledger', name: 'LEDGER ISLE', x: 1420, y: 700, buys: ['salt'], sells: ['copper'] },
       { id: 'reed', name: 'REED BAR', x: 640, y: 960, buys: ['copper'], sells: ['powder'] },
     ],
     soundings: [

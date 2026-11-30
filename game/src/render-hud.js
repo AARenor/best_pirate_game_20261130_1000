@@ -19,31 +19,36 @@ export function drawCannonArcOnWater(ctx, points, ship) {
   ctx.save();
   ctx.lineCap = 'round';
   ctx.lineJoin = 'round';
-  strokeArc(ctx, projected, 2, 2, 'rgba(20, 10, 4, 0.55)', [], 18);
-  strokeArc(ctx, projected, 0, 0, '#ffc83a', [18, 12], 14);
-  strokeArc(ctx, projected, 0, 0, '#fff6c4', [18, 12], 4);
+  strokeArc(ctx, projected, 3, 5, 'rgba(12, 8, 4, 0.45)', [], 22);
+  strokeArc(ctx, projected, 0, 0, '#c47a18', [], 16);
+  strokeArc(ctx, projected, 0, 0, '#ffc83a', [], 11);
+  strokeArc(ctx, projected, 0, 0, '#fff6c4', [], 4);
   ctx.setLineDash([]);
-  for (let i = 2; i < projected.length; i += 4) {
+  for (let i = 1; i < projected.length; i += 3) {
     const dot = projected[i];
     ctx.beginPath();
-    ctx.arc(dot.x, dot.y, 4.2, 0, Math.PI * 2);
+    ctx.arc(dot.x, dot.y, 6.5, 0, Math.PI * 2);
     ctx.fillStyle = '#2a160c';
     ctx.fill();
     ctx.strokeStyle = '#ffe9a0';
-    ctx.lineWidth = 1.4;
+    ctx.lineWidth = 2;
     ctx.stroke();
   }
   const end = projected[projected.length - 1];
   ctx.strokeStyle = '#ffe9a0';
-  ctx.lineWidth = 2.4;
+  ctx.lineWidth = 3;
   ctx.beginPath();
-  ctx.ellipse(end.x, end.y, 20, 8, 0, 0, Math.PI * 2);
+  ctx.ellipse(end.x, end.y, 28, 11, 0, 0, Math.PI * 2);
   ctx.stroke();
   ctx.beginPath();
-  ctx.ellipse(end.x, end.y, 9, 3.6, 0, 0, Math.PI * 2);
+  ctx.ellipse(end.x, end.y, 12, 4.5, 0, 0, Math.PI * 2);
   ctx.stroke();
+  ctx.fillStyle = 'rgba(255, 244, 220, 0.35)';
+  ctx.beginPath();
+  ctx.ellipse(end.x, end.y, 16, 6, 0, 0, Math.PI * 2);
+  ctx.fill();
   const mid = projected[Math.min(projected.length - 1, Math.floor(projected.length * 0.42))];
-  paintLabel(ctx, 'BROADSIDE', mid.x - 4, mid.y - 30, 20, '#ffe14a');
+  paintLabel(ctx, 'BROADSIDE', mid.x, mid.y - 36, 22, '#ffe14a');
   ctx.restore();
   return mid;
 }
@@ -62,25 +67,36 @@ function strokeArc(ctx, projected, ox, oy, color, dash, width) {
 export function drawFlight(ctx, ball, splashList, marks, ship) {
   if (ball) {
     const p = projectSea(ball.x, ball.y, ship);
+    ctx.save();
+    ctx.fillStyle = 'rgba(255, 180, 80, 0.35)';
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, 16, 0, Math.PI * 2);
+    ctx.fill();
     ctx.fillStyle = '#2a160c';
     ctx.beginPath();
-    ctx.arc(p.x, p.y, 7, 0, Math.PI * 2);
+    ctx.arc(p.x, p.y, 8, 0, Math.PI * 2);
     ctx.fill();
     ctx.strokeStyle = '#ffe14a';
-    ctx.lineWidth = 2;
+    ctx.lineWidth = 2.4;
     ctx.stroke();
+    ctx.restore();
   }
   for (const splash of splashList) {
     const p = projectSea(splash.x, splash.y, ship);
+    const grow = (1 - splash.life) * 36;
     ctx.strokeStyle = `rgba(255, 244, 220, ${splash.life})`;
-    ctx.lineWidth = 3;
+    ctx.lineWidth = 3.2;
     ctx.beginPath();
-    ctx.arc(p.x, p.y, 12 + (1 - splash.life) * 30, 0, Math.PI * 2);
+    ctx.ellipse(p.x, p.y, 14 + grow, 6 + grow * 0.35, 0, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.strokeStyle = `rgba(255, 210, 140, ${splash.life * 0.8})`;
+    ctx.beginPath();
+    ctx.ellipse(p.x, p.y, 7 + grow * 0.45, 3 + grow * 0.15, 0, 0, Math.PI * 2);
     ctx.stroke();
   }
   for (const mark of marks) {
     const p = projectSea(mark.x, mark.y, ship);
-    paintLabel(ctx, mark.text, p.x - 36, p.y - 40, 20, '#ffe14a');
+    paintLabel(ctx, mark.text, p.x, p.y - 48, 26, '#ffe14a');
   }
 }
 
