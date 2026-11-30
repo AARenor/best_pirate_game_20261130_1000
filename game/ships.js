@@ -14,9 +14,9 @@ export function createPlayerShip() {
 
 export function createRaiders() {
   return [
-    { name: 'Iron Gull', kind: 1, x: 1870, y: 760, heading: 2.5, speed: 44, hp: 72, maxHp: 72, alive: true, cooldown: 3.4 },
-    { name: 'Crimson Petrel', kind: 2, x: 1040, y: 690, heading: 1.7, speed: 50, hp: 78, maxHp: 78, alive: true, cooldown: 4.6 },
-    { name: 'Gilded Fang', kind: 3, x: 2170, y: 1540, heading: -2.1, speed: 39, hp: 88, maxHp: 88, alive: true, cooldown: 5.4 },
+    { name: 'Iron Gull', kind: 1, x: 1870, y: 760, heading: 2.5, speed: 44, hp: 62, maxHp: 62, alive: true, cooldown: 3.4 },
+    { name: 'Crimson Petrel', kind: 2, x: 1040, y: 690, heading: 1.7, speed: 50, hp: 68, maxHp: 68, alive: true, cooldown: 4.6 },
+    { name: 'Gilded Fang', kind: 3, x: 2170, y: 1540, heading: -2.1, speed: 39, hp: 74, maxHp: 74, alive: true, cooldown: 5.4 },
   ];
 }
 
@@ -48,7 +48,7 @@ export function stepRaiders(raiders, player, dt, fireVolley) {
     const turn = shortestAngle(angle, enemy.heading);
     enemy.heading += clamp(turn, -1, 1) * .62 * dt;
     const distance = Math.hypot(player.x - enemy.x, player.y - enemy.y);
-    const chaseSpeed = distance > 190 ? enemy.speed : enemy.speed * .35;
+    const chaseSpeed = distance > 190 ? enemy.speed * 1.35 : enemy.speed * .35;
     enemy.x += Math.cos(enemy.heading) * chaseSpeed * dt;
     enemy.y += Math.sin(enemy.heading) * chaseSpeed * dt;
     enemy.cooldown -= dt;

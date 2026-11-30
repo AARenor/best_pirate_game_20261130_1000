@@ -40,7 +40,7 @@ export function updateHud(state, dom, drive) {
   dom.windhint.textContent = drive.quality < .42 ? 'Close-hauled' : drive.quality < .7 ? 'Beam reach' : 'Running free';
   dom.reloadbar.style.width = `${Math.round((1 - guns.cooldown / guns.reload) * 100)}%`;
   dom.gunstate.textContent = guns.cooldown > .02 ? 'LOADING' : 'READY · FIRE!';
-  dom.objective.textContent = state.seals >= 3 ? 'Chart secured — dock at Gullhaven (E)' : `Sink ${3 - state.seals} more raider${3 - state.seals === 1 ? '' : 's'} · then dock at Gullhaven`;
+  dom.objective.textContent = state.seals >= 3 ? 'Chart secured — press E to hail a pilot' : `Sink ${3 - state.seals} more raider${3 - state.seals === 1 ? '' : 's'} · then dock at Gullhaven`;
 
   dom.cargolist.innerHTML = GOODS.map(g => `<div><span>${g.name}</span><b>×${econ.cargo[g.key]}</b></div>`).join('');
   const stations = [['HELM', 'helms'], ['GUNS', 'gunners'], ['SAILS', 'riggers']];

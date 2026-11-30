@@ -8,7 +8,7 @@ export function createGuns() {
 export function pointGuns(guns, x, y) { guns.aim.x = x; guns.aim.y = y; }
 
 export function cannonReload(crew) { return clamp(1.08 - crew.gunners * .13, .42, 1.08); }
-export function cannonPower(crew) { return 22 + crew.gunners * 4; }
+export function cannonPower(crew) { return 26 + crew.gunners * 4; }
 
 export function fireCannons(guns, player, crew, audio, target) {
   if (guns.cooldown > 0) return false;
@@ -17,7 +17,7 @@ export function fireCannons(guns, player, crew, audio, target) {
   const dx = target.x - player.x, dy = target.y - player.y;
   const range = Math.hypot(dx, dy);
   if (range < 40) return false;
-  const speed = clamp(range * .9, 230, 430);
+  const speed = clamp(range * 1.05, 240, 520);
   const flight = range / speed;
   guns.shells.push({
     from: 'player', sx: player.x, sy: player.y, tx: target.x, ty: target.y,

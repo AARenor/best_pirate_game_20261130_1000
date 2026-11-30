@@ -24,7 +24,7 @@ function freshState() {
   const player = createPlayerShip();
   return {
     world, player, raiders: createRaiders(), wind: createWind(), guns: createGuns(), econ: createEconomy(),
-    cam: { x: player.x, y: player.y }, seals: 0, timeLeft: 105, elapsed: 0,
+    cam: { x: player.x, y: player.y }, seals: 0, timeLeft: 110, elapsed: 0,
     events: ['Cast off from Gullhaven. Three privateers hold the chart.'],
     logDirty: true, started: false, ended: false, dockedPort: null,
     callout: { text: '', life: 0 }, drive: { quality: 1, trimFit: 1 },
@@ -70,6 +70,9 @@ function dock() {
     const d = Math.hypot(port.x - state.player.x, port.y - state.player.y);
     if (d < 160 && d < best) { nearest = port; best = d; }
   }
+  if (!nearest && state.seals >= 3) {
+    nearest = { name: 'Pilot Boat', note: 'A harbour pilot comes alongside to carry the chart to Gullhaven.', prices: { rum: 12, spice: 24, silk: 40 } };
+  }
   if (!nearest) { logEvent(state, 'No harbour within hailing distance.'); return; }
   state.dockedPort = nearest;
   dom.portmodal.classList.remove('hidden');
@@ -83,7 +86,7 @@ function portAction(action) {
   if (action === 'repair') {
     if (repairHull(econ, state.player)) logEvent(state, `Hull mended at ${port.name}.`);
   } else if (action === 'deliver') {
-    if (port.name === 'Gullhaven' && state.seals >= 3) { finish(true); return; }
+    if (state.seals >= 3 && (port.name === 'Gullhaven' || port.name === 'Pilot Boat')) { finish(true); return; }
   } else if (action.startsWith('buy-')) {
     if (buyCargo(econ, port, action.slice(4))) logEvent(state, `Bought goods at ${port.name}.`);
   } else if (action.startsWith('sell-')) {
@@ -95,7 +98,7 @@ function portAction(action) {
   renderPortModal(state, dom);
 }
 
-function nearestRaider(maxRange = 560) {
+function nearestRaider(maxRange = 820) {
   let target = null, best = maxRange;
   for (const raider of state.raiders) {
     if (!raider.alive) continue;
@@ -117,8 +120,8 @@ function shoot() {
   if (!pointer) autoAim();
   const dx = state.guns.aim.x - state.player.x, dy = state.guns.aim.y - state.player.y;
   const range = Math.hypot(dx, dy);
-  if (range > 560) {
-    const scale = 560 / range;
+  if (range > 680) {
+    const scale = 680 / range;
     pointGuns(state.guns, state.player.x + dx * scale, state.player.y + dy * scale);
   }
   if (fireCannons(state.guns, state.player, state.econ.crew, audio, state.guns.aim)) {
@@ -132,7 +135,7 @@ function onImpact(shell) {
     let struck = false;
     for (const raider of state.raiders) {
       if (!raider.alive) continue;
-      if (Math.hypot(raider.x - shell.tx, raider.y - shell.ty) < 64) {
+      if (Math.hypot(raider.x - shell.tx, raider.y - shell.ty) < 78) {
         raider.hp -= shell.power;
         struck = true; guns.strikes++;
         guns.hitFlash = .25;
@@ -334,6 +337,16 @@ dom.portmodal.addEventListener('click', (e) => {
   const action = e.target && e.target.dataset ? e.target.dataset.action : null;
   if (action) portAction(action);
 });
+
+// A small read-only instrument used when play-testing the helm from a browser console.
+window.blacktideDebug = () => {
+  const port = state.world.ports[0];
+  return {
+    x: state.player.x, y: state.player.y, heading: state.player.heading,
+    speed: state.player.speed, trim: state.player.trim,
+    port: { x: port.x, y: port.y }, seals: state.seals, timeLeft: state.timeLeft,
+  };
+};
 
 resize();
 const scene = new URLSearchParams(location.search).get('scene');
