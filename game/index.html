@@ -2,289 +2,93 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Saltwind — The Gilded Tide</title>
-<style>
-  :root {
-    --ink: #06171d;
-    --deep: #0a2029;
-    --panel: rgba(6, 25, 32, .90);
-    --panel-2: rgba(10, 37, 46, .92);
-    --brass: #d8aa56;
-    --brass-dim: #8c6a34;
-    --parchment: #f0e2bc;
-    --muted: #9fb9b4;
-    --foam: #8fd3c8;
-    --rust: #d46c4c;
-    --green: #9bc98a;
-  }
-  html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; background: var(--ink); }
-  body {
-    font-family: Georgia, 'Times New Roman', serif;
-    color: var(--parchment);
-    user-select: none;
-    cursor: crosshair;
-  }
-  #sea { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
-  #vignette {
-    position: fixed; inset: 0; pointer-events: none;
-    background: radial-gradient(ellipse at 44% 46%, transparent 45%, rgba(2, 10, 15, .55) 100%);
-    box-shadow: inset 0 0 0 3px rgba(216, 170, 86, .35), inset 0 0 0 5px rgba(6, 23, 29, .9);
-  }
-  .frame {
-    background: var(--panel);
-    border: 1px solid rgba(216, 170, 86, .62);
-    box-shadow: 0 2px 12px rgba(0, 0, 0, .45), inset 0 0 0 1px rgba(216, 170, 86, .12);
-    backdrop-filter: blur(2px);
-  }
-  .cap {
-    font-family: 'Arial Narrow', 'Trebuchet MS', sans-serif;
-    text-transform: uppercase; letter-spacing: .16em; font-size: 10px; color: var(--brass);
-  }
-  .topbar {
-    position: fixed; top: 10px; left: 14px; right: 14px; height: 66px;
-    display: flex; align-items: center; gap: 18px; padding: 0 18px; z-index: 5;
-    background: linear-gradient(180deg, rgba(10, 38, 47, .96), rgba(5, 20, 26, .94));
-  }
-  .brand { display: flex; align-items: center; gap: 10px; min-width: 228px; }
-  .crest {
-    width: 38px; height: 38px; border: 2px solid var(--brass); transform: rotate(45deg);
-    display: grid; place-items: center; box-shadow: 0 0 14px rgba(216, 170, 86, .18);
-  }
-  .crest b { transform: rotate(-45deg); font-size: 21px; color: var(--brass); font-weight: normal; }
-  .brand-name { display: block; font-size: 22px; letter-spacing: .12em; line-height: 1; color: var(--parchment); }
-  .brand-sub { display: block; margin-top: 4px; font-size: 9px; letter-spacing: .22em; color: var(--muted); }
-  .mission { flex: 1; min-width: 0; border-left: 1px solid rgba(216, 170, 86, .28); padding-left: 18px; }
-  .mission strong { display: block; font-size: 15px; font-weight: normal; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .mission .cap { display: block; margin-bottom: 4px; }
-  .readouts { display: flex; align-items: stretch; gap: 0; }
-  .readout { min-width: 86px; padding: 2px 12px; border-left: 1px solid rgba(216, 170, 86, .22); text-align: center; }
-  .readout .value { display: block; font-size: 18px; line-height: 1.1; color: var(--parchment); }
-  .readout .value.hot { color: var(--brass); }
-  .readout .value.danger { color: var(--rust); }
-  .sidebar {
-    position: fixed; top: 86px; right: 14px; bottom: 96px; width: 287px; z-index: 5;
-    display: flex; flex-direction: column; gap: 5px;
-  }
-  .card { padding: 6px 10px 7px; background: var(--panel-2); }
-  .card h2 {
-    margin: 0 0 4px; font-family: 'Arial Narrow', 'Trebuchet MS', sans-serif;
-    font-size: 9px; font-weight: bold; letter-spacing: .16em; text-transform: uppercase;
-    color: var(--brass); border-bottom: 1px solid rgba(216, 170, 86, .25); padding-bottom: 3px;
-    display: flex; justify-content: space-between; align-items: baseline;
-  }
-  .card h2 span { color: var(--muted); font-weight: normal; letter-spacing: .08em; }
-  .wind-row { display: flex; align-items: center; gap: 12px; }
-  #wind-dial {
-    width: 49px; height: 49px; flex: none; border-radius: 50%; border: 1px solid var(--brass-dim);
-    position: relative; background: radial-gradient(circle, rgba(143, 211, 200, .10), transparent 70%);
-  }
-  #wind-dial::before, #wind-dial::after {
-    content: ''; position: absolute; background: rgba(216, 170, 86, .25);
-  }
-  #wind-dial::before { left: 50%; top: 4px; bottom: 4px; width: 1px; }
-  #wind-dial::after { top: 50%; left: 4px; right: 4px; height: 1px; }
-  #wind-needle {
-    position: absolute; left: 50%; top: 50%; width: 3px; height: 23px; margin-left: -1.5px;
-    background: linear-gradient(180deg, var(--foam), var(--brass)); transform-origin: 50% 100%;
-    transform: translateY(-100%) rotate(0deg); box-shadow: 0 0 7px rgba(143, 211, 200, .6);
-  }
-  .dial-n { position: absolute; top: 1px; left: 50%; transform: translateX(-50%); font-size: 8px; color: var(--brass); }
-  .wind-facts { flex: 1; font-size: 11px; line-height: 1.4; }
-  .wind-facts b { color: var(--foam); font-weight: normal; }
-  .bar { height: 7px; background: rgba(0, 0, 0, .48); border: 1px solid rgba(216, 170, 86, .28); overflow: hidden; margin-top: 5px; }
-  .bar > i { display: block; height: 100%; background: linear-gradient(90deg, #6e9b85, var(--foam)); }
-  .bar.hull > i { background: linear-gradient(90deg, #8e4134, var(--rust)); }
-  .bar.enemy > i { background: linear-gradient(90deg, #7d392d, var(--rust)); }
-  .crew-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
-  .station {
-    border: 1px solid rgba(216, 170, 86, .25); padding: 3px 4px; text-align: center;
-    background: rgba(2, 13, 18, .45);
-  }
-  .station .cap { font-size: 8px; letter-spacing: .07em; }
-  .station .num { font-size: 17px; color: var(--parchment); }
-  .station .keys { font-size: 9px; color: var(--brass); }
-  .hold-row, .threat-row { display: flex; justify-content: space-between; gap: 8px; font-size: 11px; line-height: 1.48; }
-  .hold-row span:last-child, .threat-row span:last-child { color: var(--parchment); }
-  .hint { font-size: 9px; color: var(--muted); line-height: 1.3; margin-top: 4px; }
-  .legend-item { display: flex; align-items: center; gap: 7px; font-size: 10px; line-height: 1.4; }
-  #minimap { width: 100%; height: 56px; display: block; background: rgba(2, 13, 18, .58); border: 1px solid rgba(216, 170, 86, .28); }
-  .swatch { width: 12px; height: 8px; border: 1px solid var(--brass-dim); flex: none; }
-  .swatch.island { background: #8a7951; }
-  .swatch.port { background: #d8aa56; }
-  .swatch.rival { background: #b1503a; }
-  .swatch.shoal { background: #3d7d7a; }
-  .chart-note { position: fixed; left: 18px; bottom: 104px; width: 214px; padding: 8px 11px; z-index: 5; }
-  .chart-note .head { font-size: 10px; letter-spacing: .18em; text-transform: uppercase; color: var(--brass); margin-bottom: 5px; }
-  .chart-note .deed { font-size: 11px; color: var(--muted); line-height: 1.5; }
-  .bottombar {
-    position: fixed; left: 14px; right: 14px; bottom: 10px; height: 78px; z-index: 5;
-    display: flex; align-items: stretch; gap: 8px; padding: 8px 10px;
-  }
-  .slots { display: flex; gap: 6px; }
-  .slot {
-    width: 91px; border: 1px solid rgba(216, 170, 86, .3); background: rgba(2, 13, 18, .55);
-    padding: 7px 6px; text-align: center;
-  }
-  .slot .key { display: inline-block; border: 1px solid var(--brass); color: var(--brass); font-size: 10px; padding: 1px 5px; margin-bottom: 4px; }
-  .slot .act { display: block; font-size: 11px; color: var(--parchment); letter-spacing: .08em; }
-  .slot .sub { display: block; font-size: 9px; color: var(--muted); margin-top: 2px; }
-  .log {
-    flex: 1; border-left: 1px solid rgba(216, 170, 86, .25); padding: 5px 14px;
-    display: flex; flex-direction: column; justify-content: center; gap: 3px; min-width: 0;
-  }
-  .log-line { font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .log-line:first-child { color: var(--parchment); font-size: 13px; }
-  .log-line em { color: var(--brass); font-style: normal; }
-  .modal {
-    position: fixed; left: 18px; top: 50%; transform: translate(0, -50%);
-    width: 428px; padding: 16px 20px; z-index: 9; background: rgba(5, 22, 29, .97);
-  }
-  .modal h1 { margin: 0 0 3px; font-size: 26px; letter-spacing: .05em; font-weight: normal; }
-  .modal p { margin: 0 0 13px; font-size: 12px; color: var(--muted); line-height: 1.5; }
-  .trade {
-    display: flex; justify-content: space-between; align-items: center; width: 100%;
-    background: rgba(2, 15, 20, .65); border: 1px solid rgba(216, 170, 86, .3); color: var(--parchment);
-    padding: 9px 11px; margin-bottom: 7px; font-family: inherit; font-size: 13px; cursor: pointer; text-align: left;
-  }
-  .trade:hover { border-color: var(--brass); background: rgba(216, 170, 86, .12); }
-  .trade b { color: var(--brass); font-weight: normal; }
-  .trade small { color: var(--muted); display: block; margin-top: 2px; }
-  .overlay {
-    position: fixed; inset: 0; z-index: 10; display: grid; place-items: center;
-    background: radial-gradient(ellipse at center, rgba(5, 22, 29, .38), rgba(2, 9, 13, .78));
-  }
-  .scroll {
-    width: 520px; text-align: center; padding: 32px 36px;
-    background: linear-gradient(180deg, rgba(12, 42, 51, .98), rgba(5, 20, 26, .99));
-    border: 2px solid var(--brass); box-shadow: 0 0 60px rgba(216, 170, 86, .2);
-  }
-  .scroll .cap { margin-bottom: 8px; }
-  .scroll h1 { margin: 0 0 10px; font-size: 38px; font-weight: normal; letter-spacing: .06em; }
-  .scroll p { font-size: 14px; line-height: 1.6; color: var(--muted); margin: 0 0 16px; }
-  .scroll .stats { display: flex; justify-content: center; gap: 26px; margin: 18px 0; }
-  .scroll .stats div { min-width: 90px; }
-  .scroll .stats b { display: block; font-size: 24px; color: var(--brass); font-weight: normal; }
-  .scroll button { font-family: inherit; font-size: 13px; letter-spacing: .12em; color: var(--ink); background: var(--brass); border: 0; padding: 10px 24px; cursor: pointer; }
-  .hidden { display: none !important; }
-  #toast {
-    position: fixed; left: 42%; top: 108px; transform: translateX(-50%); z-index: 8;
-    padding: 7px 16px; font-size: 13px; color: var(--parchment);
-    background: rgba(6, 25, 32, .92); border: 1px solid var(--brass); pointer-events: none;
-  }
-</style>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Saltcrown — Chart of the Four Reefs</title>
+<link rel="stylesheet" href="./style.css">
 </head>
 <body>
-<canvas id="sea" aria-label="Saltwind charted sea: sail the ship, read the wind, aim and fire the cannons at the rival sail"></canvas>
-<div id="vignette"></div>
+<div id="frame">
+  <canvas id="sea" width="1280" height="720"></canvas>
 
-<header class="topbar frame">
-  <div class="brand">
-    <div class="crest"><b>✦</b></div>
-    <div><span class="brand-name">SALTWIND</span><span class="brand-sub">THE GILDED TIDE · CHART I</span></div>
-  </div>
-  <div class="mission">
-    <span class="cap">Voyage · Sink the Mantis before the glass runs out</span>
-    <strong id="objective-text">Bring the rival sloop under your guns — three shots to a broadside.</strong>
-  </div>
-  <div class="readouts">
-    <div class="readout"><span class="cap">Knots</span><span class="value hot" id="ro-speed">6.4</span></div>
-    <div class="readout"><span class="cap">Hull</span><span class="value" id="ro-hull">10/10</span></div>
-    <div class="readout"><span class="cap">Shot</span><span class="value" id="ro-shot">12</span></div>
-    <div class="readout"><span class="cap">Gold</span><span class="value hot" id="ro-gold">48</span></div>
-    <div class="readout"><span class="cap">Glass</span><span class="value" id="ro-time">2:00</span></div>
-  </div>
-</header>
+  <header id="topbar">
+    <div class="brand"><div class="sealmark">SC</div><div><strong>SALTCROWN</strong><small>CHART OF THE FOUR REEFS</small></div></div>
+    <div class="stat wide"><label>VOYAGE</label><strong id="objective">Sink 3 raiders · carry the chart home</strong></div>
+    <div class="stat"><label>SEA CLOCK</label><strong id="clock">02:00</strong></div>
+    <div class="stat"><label>GOLD</label><strong id="gold">60</strong></div>
+    <div class="stat"><label>WAR SEALS</label><strong id="seals">0 / 3</strong></div>
+    <div class="stat windstat"><label>WIND</label><strong id="wind">NE · 8 kn</strong><div class="windbar"><i id="windfill"></i></div></div>
+  </header>
 
-<aside class="sidebar">
-  <section class="card frame">
-    <h2>Wind &amp; sails <span id="wind-strength">fresh</span></h2>
-    <div class="wind-row">
-      <div id="wind-dial"><span class="dial-n">N</span><div id="wind-needle"></div></div>
-      <div class="wind-facts">
-        <div><span class="cap">Bearing</span> <b id="wind-bearing">ENE</b></div>
-        <div><span class="cap">Trim</span> <b id="trim-value">76%</b></div>
-        <div class="bar"><i id="trim-bar" style="width:76%"></i></div>
-        <div id="point-of-sail" class="hint">Close-hauled · sails drawing hard</div>
+  <aside id="ledger" class="panel">
+    <h2>SHIP'S LEDGER <small id="shipname">Salt Wren</small></h2>
+    <div class="meterrow"><label>HULL</label><div class="meter hull"><i id="hullbar"></i></div><b id="hullnum">100</b></div>
+    <div class="meterrow"><label>SPEED</label><div class="meter speed"><i id="speedbar"></i></div><b id="speednum">0.0 kn</b></div>
+    <div class="meterrow"><label>SAILS</label><div class="meter sails"><i id="sailbar"></i></div><b id="sailnum">70%</b></div>
+    <h3>CARGO HOLD <small id="cargocap">3 / 14</small></h3>
+    <div id="cargolist" class="cargolist"></div>
+    <h3>CREW ROSTER <small id="crewcount">6 souls</small></h3>
+    <div id="crewlist" class="crewlist"></div>
+    <p id="handling" class="handling">Trim to the wind for speed. Cargo slows the hull; gunners quicken the guns.</p>
+  </aside>
+
+  <aside id="chartpanel" class="panel">
+    <h2>CHART · FOUR REEFS</h2>
+    <div class="compassbox">
+      <div class="compass"><div class="rose">N<br><span>W &nbsp;·&nbsp; E</span><br>S</div><div id="needle" class="needle"></div><div class="hub"></div></div>
+      <div class="compassnote"><b id="windlabel">NORTH-EAST</b><span id="pointlabel">Running before the wind</span></div>
+    </div>
+    <canvas id="minimap" width="222" height="122"></canvas>
+    <h3>ENEMY SAILS</h3>
+    <div id="contacts" class="contacts"></div>
+    <h3>HARBOURS</h3>
+    <div id="ports" class="ports"></div>
+    <h3>SHIP'S LOG</h3>
+    <div id="eventlog" class="eventlog"></div>
+  </aside>
+
+  <footer id="toolbelt">
+    <span class="key">A D</span> helm <span class="sep">·</span>
+    <span class="key">W S</span> trim sails <span class="sep">·</span>
+    <span class="key">MOUSE</span> aim arc <span class="sep">·</span>
+    <span class="key">CLICK</span> fire <span class="sep">·</span>
+    <span class="key">SPACE</span> broadside <span class="sep">·</span>
+    <span class="key">E</span> dock <span class="sep">·</span>
+    <span class="key">M</span> mute
+    <span id="reload" class="reload">GUNS READY</span>
+  </footer>
+
+  <div id="portmodal" class="overlay hidden">
+    <div class="sheet">
+      <h2 id="porttitle">Gullhaven</h2>
+      <p id="portblurb">A salt-wharf of cranes and gulls.</p>
+      <div class="sheetgrid">
+        <div><h3>MARKET</h3><div id="marketrows"></div></div>
+        <div><h3>CREW &amp; REFIT</h3><div id="crewrows"></div></div>
       </div>
+      <div class="sheetfoot"><button id="deliver" class="hidden">DELIVER THE CHART</button><button id="leaveport">CLOSE (E)</button></div>
     </div>
-  </section>
-  <section class="card frame">
-    <h2>Crew stations <span id="crew-total">8 souls</span></h2>
-    <div class="crew-grid">
-      <div class="station"><div class="cap">Gunners</div><div class="num" id="crew-gunners">3</div><div class="keys">1 / 2</div></div>
-      <div class="station"><div class="cap">Sailors</div><div class="num" id="crew-sailors">3</div><div class="keys">3 / 4</div></div>
-      <div class="station"><div class="cap">Traders</div><div class="num" id="crew-traders">2</div><div class="keys">5 / 6</div></div>
-    </div>
-    <div class="hint">More gunners — faster reload. More sailors — quicker helm. Traders — better port prices.</div>
-  </section>
-  <section class="card frame">
-    <h2>Hold / cargo <span id="hold-mass">5 crates</span></h2>
-    <div class="hold-row"><span>Salt spice · 3</span><span>60 g</span></div>
-    <div class="hold-row"><span>Silk bales · 2</span><span>44 g</span></div>
-    <div class="hold-row"><span>Powder kegs</span><span id="powder-count">4</span></div>
-    <div class="bar hull"><i id="mass-bar" style="width:50%"></i></div>
-    <div class="hint" id="mass-hint">Laden hold: helm answers slower, +8% mass drag.</div>
-  </section>
-  <section class="card frame">
-    <h2>Rival on the horizon <span id="enemy-range">3 cables</span></h2>
-    <div class="threat-row"><span>THE MANTIS · red sloop</span><span id="enemy-hp-text">6 / 6</span></div>
-    <div class="bar enemy"><i id="enemy-hp-bar" style="width:100%"></i></div>
-    <div class="threat-row"><span>Their reload</span><span id="enemy-reload">Ready</span></div>
-    <div class="hint" id="threat-hint">Watch for their crimson warning arc before they fire.</div>
-  </section>
-  <section class="card frame">
-    <h2>Chart overview <span>whole archipelago</span></h2>
-    <canvas id="minimap" width="264" height="56" aria-label="Overview chart showing islands, Brass Quay, your ship and the rival"></canvas>
-    <div class="hint">◆ quay · ▲ your ship ● rival — five islands, two channels.</div>
-  </section>
-</aside>
-
-<div class="chart-note frame">
-  <div class="head">The Gilded Tide · Chart I</div>
-  <div class="deed" id="deed">Two coves, one quay and a rival who will not yield. Trade spice for shot; keep the wind on the quarter.</div>
-</div>
-
-<footer class="bottombar frame">
-  <div class="slots">
-    <div class="slot"><span class="key">A / D</span><span class="act">HELM</span><span class="sub">rudder &amp; turn</span></div>
-    <div class="slot"><span class="key">W / S</span><span class="act">TRIM</span><span class="sub">sail area</span></div>
-    <div class="slot"><span class="key">MOUSE</span><span class="act">AIM</span><span class="sub">cannon arc</span></div>
-    <div class="slot"><span class="key">CLICK</span><span class="act">FIRE</span><span class="sub">3-gun broadside</span></div>
-    <div class="slot"><span class="key">E</span><span class="act">LAND</span><span class="sub">quay &amp; trade</span></div>
   </div>
-  <div class="log" id="log">
-    <div class="log-line"><em>Helmsman:</em> Rival sail to the east, Captain. Trim and close.</div>
-    <div class="log-line"><em>Quartermaster:</em> Three guns a broadside. Mind the powder.</div>
-  </div>
-</footer>
 
-<div id="port-panel" class="modal frame hidden">
-  <span class="cap">Brass Quay · Free port</span>
-  <h1>Trade &amp; refit</h1>
-  <p>Cargo slows a ship but fills a purse. A trader aboard gets you a better price.</p>
-  <button class="trade" data-trade="sell"><b>Sell 1 crate of spice</b><small>+26 gold · lightens the hold</small></button>
-  <button class="trade" data-trade="powder"><b>Buy 6 shot</b><small>−18 gold · gunners reload from the keg</small></button>
-  <button class="trade" data-trade="crew"><b>Hire a deckhand</b><small>−20 gold · add to the crew</small></button>
-  <button class="trade" data-trade="repair"><b>Refit the hull</b><small>−16 gold · restore 3 hull</small></button>
-  <button class="trade" data-trade="close"><b>Leave the quay</b><small>Back to the helm · press E</small></button>
-</div>
-
-<div id="result" class="overlay hidden">
-  <div class="scroll">
-    <div class="cap" id="result-kicker">The Mantis strikes her colours</div>
-    <h1 id="result-title">THE TIDE IS OURS</h1>
-    <p id="result-text">The red sloop slips beneath the swell. Your hold is heavy, your crew is cheering, and the chart still has a hundred miles of blue.</p>
-    <div class="stats">
-      <div><span class="cap">Broadside hits</span><b id="result-hits">6</b></div>
-      <div><span class="cap">Gold earned</span><b id="result-gold">48</b></div>
-      <div><span class="cap">Time</span><b id="result-time">0:42</b></div>
+  <div id="intro" class="overlay">
+    <div class="introcard">
+      <div class="introcrest">SC</div>
+      <h1>SALTCROWN</h1>
+      <p class="subtitle">CHART OF THE FOUR REEFS</p>
+      <p>The Crown's sea chart was stolen by three raiders. Take the <b>Salt Wren</b> through the reefs, sink each raider for a war seal, then bring the chart home to Gullhaven before the tide turns.</p>
+      <div class="introkeys"><span>A / D</span> helm <span>W / S</span> sail trim <span>MOUSE</span> aim <span>CLICK</span> cannon <span>E</span> dock</div>
+      <button id="start">PRESS ENTER TO CAST OFF</button>
     </div>
-    <button id="restart">SAIL AGAIN</button>
+  </div>
+
+  <div id="endcard" class="overlay hidden">
+    <div class="introcard">
+      <div class="introcrest">SC</div>
+      <h1 id="endtitle">THE SALT CROWN IS YOURS</h1>
+      <p id="endtext"></p>
+      <button id="again">SAIL AGAIN (R)</button>
+    </div>
   </div>
 </div>
-
-<div id="toast" class="hidden"></div>
-<script type="module" src="./src/main.js"></script>
+<script type="module" src="./main.js"></script>
 </body>
 </html>

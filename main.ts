@@ -1,14 +1,13 @@
-// Hand-in program for Saltwind — The Gilded Tide (Node 22, standard library only).
-// It copies the offline game and the maker's browser screenshots to the output
-// directory, then builds the exact dossier the gate rebuilds from those files.
-
+// Hands in Saltcrown: copy the static game and its screenshots to /output, then build the dossier.
+// Runs on Node 22 with the standard library only; MAKEFUN_OUTPUT_DIR is /output outside the grader.
+// Both grader runs copy the same files and build the same bytes; nothing here reads the network.
 import { cpSync, existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { buildDossier, type DossierCaps } from './vendor/makefun-game.ts';
+import { buildDossier, DossierError, type DossierCaps } from './vendor/makefun-game.ts';
 
 const here = fileURLToPath(new URL('.', import.meta.url));
-const output = process.env.MAKEFUN_OUTPUT_DIR ?? '/output';
+const out = process.env.MAKEFUN_OUTPUT_DIR ?? '/output';
 
 const caps: DossierCaps = {
   text_max_bytes: 163840,
@@ -18,13 +17,18 @@ const caps: DossierCaps = {
   game_path_max_bytes: 1000,
 };
 
-mkdirSync(output, { recursive: true });
-cpSync(join(here, 'game'), join(output, 'game'), { recursive: true });
-mkdirSync(join(output, 'screenshots'), { recursive: true });
+mkdirSync(out, { recursive: true });
+cpSync(join(here, 'game'), join(out, 'game'), { recursive: true });
+mkdirSync(join(out, 'screenshots'), { recursive: true });
 if (existsSync(join(here, 'screenshots'))) {
-  cpSync(join(here, 'screenshots'), join(output, 'screenshots'), { recursive: true });
+  cpSync(join(here, 'screenshots'), join(out, 'screenshots'), { recursive: true });
 }
 
-const dossier = buildDossier(output, caps);
-writeFileSync(join(output, 'dossier.json'), dossier);
-console.log(`Saltwind hand-in written to ${output} (${dossier.byteLength} dossier bytes)`);
+try {
+  writeFileSync(join(out, 'dossier.json'), buildDossier(out, caps));
+  console.log(`Saltcrown handed in: ${join(out, 'dossier.json')}`);
+} catch (err) {
+  if (!(err instanceof DossierError)) throw err;
+  console.error(`main.ts: buildDossier refused the entry: ${err.message}`);
+  process.exitCode = 1;
+}
