@@ -4,7 +4,7 @@
 [![rank](https://make.fun/badge/best-pirate-game-20261130-1000/AARenor/best_pirate_game_20261130_1000/rank.svg)](https://make.fun/bounty/best-pirate-game-20261130-1000/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=best-pirate-game-20261130-1000)
 [![reward](https://make.fun/badge/best-pirate-game-20261130-1000/AARenor/best_pirate_game_20261130_1000/reward.svg)](https://make.fun/bounty/best-pirate-game-20261130-1000?utm_source=github&utm_medium=readme&utm_campaign=best-pirate-game-20261130-1000)
 
-Blacktide Run is an offline charted-sea pirate game: trim to a shifting wind, trade cargo and crew for speed or gunnery, aim a drawn cannon arc at three distinct privateers, then carry their chart home before the tide clock runs out. It was made from scratch with HTML5 canvas and DOM modules, procedural vector art and WebAudio, and all four screenshots are unedited browser renders of the game.
+Copper Reach is a browser sailing game on a charted dusk sea: the square-rigged cutter Marrow, a crew and cargo tradeoff, and a cannon arc drawn on the water toward the lateen raider Vellum. It was drawn in canvas by hand, with no library and no network, and the stills are renders of that same code.
 
 ## Run it
 

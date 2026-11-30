@@ -2,84 +2,251 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Blacktide Run — Chart of the Sundered Sea</title>
-<link rel="stylesheet" href="./style.css">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Copper Reach</title>
+<style>
+  html, body {
+    margin: 0;
+    height: 100%;
+    background: #120e16;
+    overflow: hidden;
+    font-family: Georgia, "Palatino Linotype", Palatino, serif;
+  }
+  #stage {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 1280px;
+    height: 800px;
+    transform: translate(-50%, -50%) scale(var(--fit, 1));
+    transform-origin: center center;
+    background: #120e16;
+    overflow: hidden;
+    user-select: none;
+  }
+  #charted-sea {
+    display: block;
+    width: 1280px;
+    height: 800px;
+    cursor: crosshair;
+    touch-action: none;
+  }
+  #top-bar, #swell-note, #crew-panel, #cargo-panel, #trade-dock, #title-card, #end-card {
+    position: absolute;
+    color: #f6edd8;
+    box-sizing: border-box;
+  }
+  #top-bar {
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 58px;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 0 16px;
+    background: rgba(18, 12, 10, 0.92);
+    border-bottom: 2px solid #e0c48a;
+    z-index: 3;
+  }
+  #game-title {
+    font-weight: 700;
+    font-size: 22px;
+    letter-spacing: 0.12em;
+    color: #ffe1a8;
+  }
+  #wind-rose, #point-of-sail, #helm-readout, #win-line {
+    font-size: 16px;
+    letter-spacing: 0.04em;
+  }
+  #point-of-sail {
+    font-size: 20px;
+    font-weight: 700;
+    color: #ffe14a;
+  }
+  #win-line { margin-left: auto; color: #ffd0a4; }
+  #crew-panel, #cargo-panel {
+    top: 70px;
+    width: 250px;
+    bottom: 54px;
+    background: rgba(22, 14, 10, 0.92);
+    border: 2px solid #e0c48a;
+    padding: 10px 12px 12px;
+    z-index: 3;
+  }
+  #crew-panel { left: 12px; }
+  #cargo-panel { right: 12px; }
+  #crew-panel h2, #cargo-panel h2, #trade-dock h2 {
+    margin: 0 0 4px;
+    font-size: 22px;
+    letter-spacing: 0.14em;
+    color: #ffe1a8;
+  }
+  .panel-note, #cargo-tradeoff, #crew-tradeoff {
+    margin: 0 0 8px;
+    font-size: 13px;
+    line-height: 1.35;
+    color: #f0d8b0;
+  }
+  .station, .good {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: center;
+    gap: 6px;
+    margin: 6px 0;
+  }
+  .station b, .good b {
+    font-size: 26px;
+    font-weight: 700;
+    color: #fff6e0;
+  }
+  .station span, .good span { font-size: 15px; letter-spacing: 0.06em; }
+  button {
+    font-family: inherit;
+    background: #3a2416;
+    color: #ffe1a8;
+    border: 1px solid #e0c48a;
+    border-radius: 2px;
+    padding: 3px 8px;
+    font-size: 14px;
+    cursor: pointer;
+  }
+  button:hover { background: #5a3820; }
+  button:disabled { opacity: 0.4; cursor: default; }
+  #chart-minimap {
+    display: block;
+    width: 224px;
+    height: 150px;
+    margin-top: 8px;
+    background: #102430;
+    border: 1px solid #e0c48a;
+  }
+  #swell-note {
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 46px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 0 16px;
+    background: rgba(18, 12, 10, 0.92);
+    border-top: 2px solid #e0c48a;
+    z-index: 3;
+    font-size: 14px;
+    letter-spacing: 0.04em;
+  }
+  #hull-readout, #enemy-readout { font-weight: 700; }
+  #control-hint { margin-left: auto; opacity: 0.8; font-size: 12px; }
+  #trade-dock, #title-card, #end-card {
+    z-index: 5;
+    background: rgba(20, 12, 8, 0.94);
+    border: 2px solid #e0c48a;
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.4);
+  }
+  #trade-dock {
+    left: 286px;
+    right: 286px;
+    bottom: 62px;
+    padding: 12px 14px;
+  }
+  #trade-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+  #title-card, #end-card {
+    left: 340px;
+    right: 340px;
+    top: 250px;
+    padding: 22px 24px 18px;
+    text-align: center;
+  }
+  #title-card h1, #end-card h2 {
+    margin: 0 0 8px;
+    font-size: 36px;
+    letter-spacing: 0.16em;
+    color: #ffe1a8;
+  }
+  #title-card p, #end-card p { margin: 0 0 14px; font-size: 16px; line-height: 1.4; }
+  #status {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+</style>
 </head>
 <body>
-<div id="frame">
-  <canvas id="sea" width="1280" height="720"></canvas>
-
-  <header id="topbar">
-    <div class="brand"><div class="brandmark">BT</div><div><strong>BLACKTIDE RUN</strong><small>CHART OF THE SUNDERED SEA</small></div></div>
-    <div class="objective"><span class="objective-label">YOUR VOYAGE</span><strong id="objective">Sink 3 raiders, then dock at Gullhaven</strong></div>
-    <div class="topstat"><span>TIDE CLOCK</span><strong id="clock">01:50</strong></div>
-    <div class="topstat"><span>GOLD</span><strong id="gold">90</strong></div>
-    <div class="topstat"><span>SEA SEALS</span><strong id="seals">0 / 3</strong></div>
-    <div class="topstat wind-top"><span>WIND</span><strong id="windread">NE · 12 kn</strong><div class="wind-mini"><i id="windmini"></i></div></div>
+<div id="stage">
+  <canvas id="charted-sea" width="1280" height="800" aria-label="Copper Reach, a charted sea. Sail the cutter Marrow, aim the cannon arc, and fight the lateen raider Vellum."></canvas>
+  <header id="top-bar">
+    <div id="game-title">COPPER REACH</div>
+    <div id="wind-rose">WIND</div>
+    <div id="point-of-sail">BEAM REACH</div>
+    <div id="helm-readout">HELM ANSWERS</div>
+    <div id="win-line">WIN · sink Vellum, or land 4 copper</div>
   </header>
-
-  <aside id="ledger" class="panel">
-    <h2>SHIP'S LEDGER <small id="shipname">Marrow Wren</small></h2>
-    <div class="meterline"><span>HULL</span><div class="meter"><i id="hullbar"></i></div><b id="hullnum">100</b></div>
-    <div class="meterline"><span>SPEED</span><div class="meter"><i id="speedbar"></i></div><b id="speednum">0 kn</b></div>
-    <div class="meterline"><span>CANVAS</span><div class="meter"><i id="sailbar"></i></div><b id="sailnum">70%</b></div>
-    <h3>CARGO HOLD <small id="cargoweight">3 / 12 crates</small></h3>
-    <div id="cargolist" class="cargolist"></div>
-    <h3>CREW AT STATIONS <small id="crewcount">6 hands</small></h3>
-    <div id="crewlist" class="crewlist"></div>
-    <p id="handling" class="handling">Set canvas to the wind. Cargo slows you down; gunners load faster.</p>
+  <aside id="crew-panel">
+    <h2>CREW</h2>
+    <p class="panel-note" id="crew-tradeoff">Hands on sails buy speed. Hands on guns shorten the reload and stretch the arc.</p>
+    <div class="station"><span>SAILS</span><b id="crew-sails">4</b></div>
+    <div>
+      <button id="sails-less" type="button">− sail</button>
+      <button id="sails-more" type="button">+ sail</button>
+    </div>
+    <div class="station"><span>GUNS</span><b id="crew-guns">3</b></div>
+    <div>
+      <button id="guns-less" type="button">− gun</button>
+      <button id="guns-more" type="button">+ gun</button>
+    </div>
+    <div class="station"><span>REPAIR</span><b id="crew-repair">2</b></div>
+    <div>
+      <button id="repair-less" type="button">− mend</button>
+      <button id="repair-more" type="button">+ mend</button>
+    </div>
+    <p class="panel-note" id="crew-compare">speed and reload</p>
+    <canvas id="chart-minimap" width="220" height="148" aria-label="Chart of the Copper Reach, four islands"></canvas>
   </aside>
-
-  <aside id="intel" class="panel">
-    <h2>ENEMY SAILS</h2>
-    <div id="contacts" class="contacts"></div>
-    <h3>HARBOURS</h3>
-    <div id="ports" class="ports"></div>
-    <h3>SURVEY CHART <small>whole sea</small></h3>
-    <canvas id="survey" width="224" height="76"></canvas>
-    <h3>SHIP'S LOG</h3>
-    <div id="eventlog" class="eventlog"></div>
+  <aside id="cargo-panel">
+    <h2>CARGO</h2>
+    <p class="panel-note" id="cargo-tradeoff">Weight knocks speed off the hull. Powder lengthens the cannon arc.</p>
+    <div class="good"><span>SALT</span><b id="cargo-salt">4</b></div>
+    <div class="good"><span>COPPER</span><b id="cargo-copper">2</b></div>
+    <div class="good"><span>POWDER</span><b id="cargo-powder">3</b></div>
+    <div class="good"><span>TIMBER</span><b id="cargo-timber">1</b></div>
+    <p class="panel-note" id="cargo-weight">WEIGHT</p>
+    <p class="panel-note" id="cargo-coin">COIN</p>
+    <p class="panel-note" id="quay-hint">Sail to a quay to trade.</p>
   </aside>
-
-  <footer id="toolbar">
-    <div class="gunblock"><span>GUNNERY</span><div class="gunbar"><i id="reloadbar"></i></div><b id="gunstate">READY</b></div>
-    <div class="keyrow"><span class="key">A D</span> helm <span class="key">W S</span> canvas <span class="key">MOUSE</span> aim <span class="key">CLICK</span> fire <span class="key">SPACE</span> broadside <span class="key">E</span> dock <span class="key">M</span> mute</div>
-    <div class="windblock"><span>WIND</span><strong id="windhint">Beam reach</strong></div>
+  <footer id="swell-note">
+    <span id="swell-line">SWELL LIFTS THE HULL · THE HELM STAYS YOURS</span>
+    <span id="hull-readout">HULL 100</span>
+    <span id="enemy-readout">VELLUM 100</span>
+    <span id="control-hint">A D helm · W S trim · mouse aim · click fire · 1 2 3 crew · E trade</span>
   </footer>
-
-  <div id="portmodal" class="overlay hidden">
-    <div class="sheet">
-      <h2 id="porttitle">Gullhaven</h2>
-      <p id="portblurb">Home wharf · the stolen chart belongs here.</p>
-      <div class="sheetgrid">
-        <div><h3>MARKET</h3><div id="marketrows"></div></div>
-        <div><h3>CREW &amp; REFIT</h3><div id="crewrows"></div></div>
-      </div>
-      <div class="sheetfoot"><button id="deliver" class="hidden">DELIVER THE CHART</button><button id="leaveport">LEAVE HARBOUR (E)</button></div>
+  <div id="trade-dock" hidden>
+    <h2 id="trade-title">QUAY</h2>
+    <p id="trade-blurb">Sell weight, buy powder, or land four copper at Port Caldera.</p>
+    <div id="trade-actions">
+      <button id="trade-salt" type="button">Sell salt</button>
+      <button id="trade-copper" type="button">Copper</button>
+      <button id="trade-powder" type="button">Buy powder</button>
+      <button id="trade-timber" type="button">Buy timber</button>
+      <button id="trade-ledger" type="button">Land the ledger</button>
+      <button id="trade-close" type="button">Cast off</button>
     </div>
   </div>
-
-  <div id="intro" class="overlay">
-    <div class="introcard">
-      <div class="introcrest">BT</div>
-      <h1>BLACKTIDE RUN</h1>
-      <p class="subtitle">CHART OF THE SUNDERED SEA</p>
-      <p>Three privateers have stolen the crown chart. Take the <b>Marrow Wren</b> across a charted sea, read the wind, sink each sail for a sea seal, and bring the chart home to Gullhaven before the tide turns.</p>
-      <div class="introkeys"><span>A / D</span> helm <span>W / S</span> canvas <span>MOUSE</span> aim <span>CLICK</span> cannon <span>SPACE</span> broadside <span>E</span> dock</div>
-      <button id="start">SET SAIL (ENTER)</button>
-    </div>
+  <div id="title-card">
+    <h1>COPPER REACH</h1>
+    <p>The cutter Marrow, a charted dusk sea, and the lateen raider Vellum on the horizon. Wind sets the speed. Cargo and crew trade speed against guns.</p>
+    <button id="take-helm" type="button">Take the helm</button>
   </div>
-
-  <div id="endcard" class="overlay hidden">
-    <div class="introcard">
-      <div class="introcrest" id="endcrest">BT</div>
-      <h1 id="endtitle">THE CHART IS HOME</h1>
-      <p id="endtext"></p>
-      <button id="again">SAIL AGAIN (R)</button>
-    </div>
+  <div id="end-card" hidden>
+    <h2 id="end-title">The Reach</h2>
+    <p id="end-detail"></p>
+    <button id="sail-again" type="button">Sail again</button>
   </div>
+  <p id="status" role="status" aria-live="polite"></p>
 </div>
-<script type="module" src="./main.js"></script>
+<script type="module" src="./src/game-loop.js"></script>
 </body>
 </html>
