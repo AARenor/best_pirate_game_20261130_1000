@@ -14,9 +14,9 @@ export function createPlayerShip() {
 
 export function createRaiders() {
   return [
-    { name: 'Iron Gull', kind: 1, x: 1870, y: 760, heading: 2.5, speed: 44, hp: 62, maxHp: 62, alive: true, cooldown: 3.4 },
-    { name: 'Crimson Petrel', kind: 2, x: 1040, y: 690, heading: 1.7, speed: 50, hp: 68, maxHp: 68, alive: true, cooldown: 4.6 },
-    { name: 'Gilded Fang', kind: 3, x: 2170, y: 1540, heading: -2.1, speed: 39, hp: 74, maxHp: 74, alive: true, cooldown: 5.4 },
+    { name: 'Iron Gull', kind: 1, x: 1870, y: 760, heading: 2.5, speed: 44, hp: 48, maxHp: 48, alive: true, cooldown: 4.2 },
+    { name: 'Crimson Petrel', kind: 2, x: 1040, y: 690, heading: 1.7, speed: 50, hp: 54, maxHp: 54, alive: true, cooldown: 5.4 },
+    { name: 'Gilded Fang', kind: 3, x: 2170, y: 1540, heading: -2.1, speed: 39, hp: 60, maxHp: 60, alive: true, cooldown: 6.2 },
   ];
 }
 
@@ -34,7 +34,7 @@ export function stepPlayerShip(player, wind, input, loadFactor, crew, dt) {
   player.heading += input.turn * helmRate * dt;
   if (input.trimUp) player.trim = clamp(player.trim + dt * .8, 0, 1);
   if (input.trimDown) player.trim = clamp(player.trim - dt * .8, 0, 1);
-  const targetSpeed = (36 + wind.speed * 4.6) * drive.quality * drive.trimFit * loadFactor;
+  const targetSpeed = (36 + wind.speed * 4.6) * drive.quality * drive.trimFit * loadFactor * (0.88 + crew.riggers * 0.06);
   player.speed += (targetSpeed - player.speed) * Math.min(1, dt * 2.6);
   player.x += Math.cos(player.heading) * player.speed * dt;
   player.y += Math.sin(player.heading) * player.speed * dt;
@@ -52,9 +52,8 @@ export function stepRaiders(raiders, player, dt, fireVolley) {
     enemy.x += Math.cos(enemy.heading) * chaseSpeed * dt;
     enemy.y += Math.sin(enemy.heading) * chaseSpeed * dt;
     enemy.cooldown -= dt;
-    if (enemy.cooldown <= 0 && distance < 430) {
-      enemy.cooldown = 4.2 + Math.random() * 2.4;
-      fireVolley(enemy, player);
+    if (enemy.cooldown <= 0 && distance < 390) {
+      enemy.cooldown = 5.5 + Math.random() * 2.5;
     }
   }
 }

@@ -8,7 +8,7 @@ export function createGuns() {
 export function pointGuns(guns, x, y) { guns.aim.x = x; guns.aim.y = y; }
 
 export function cannonReload(crew) { return clamp(1.08 - crew.gunners * .13, .42, 1.08); }
-export function cannonPower(crew) { return 26 + crew.gunners * 4; }
+export function cannonPower(crew) { return 30 + crew.gunners * 5; }
 
 export function fireCannons(guns, player, crew, audio, target) {
   if (guns.cooldown > 0) return false;
@@ -34,8 +34,8 @@ export function fireCannons(guns, player, crew, audio, target) {
 
 export function enemyVolley(enemy, target, guns) {
   guns.shells.push({
-    from: 'enemy', sx: enemy.x, sy: enemy.y, tx: target.x + (Math.random() - .5) * 40, ty: target.y + (Math.random() - .5) * 40,
-    t: 0, duration: .85, power: 8 + Math.floor(enemy.kind * 2), arc: .8,
+    from: 'enemy', sx: enemy.x, sy: enemy.y, tx: target.x + (Math.random() - .5) * 62, ty: target.y + (Math.random() - .5) * 62,
+    t: 0, duration: .95, power: 5 + enemy.kind, arc: .8,
   });
 }
 

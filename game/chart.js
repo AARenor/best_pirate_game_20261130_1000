@@ -1,8 +1,9 @@
 // The charted sea: horizon silhouettes, rhumb lines, reefs and harbours drawn on ink-washed water.
+import { drawCartographicDetail } from './cartography.js';
 export const VIEW_W = 1280;
 export const VIEW_H = 720;
 export const SEA_TOP = 190;
-export const SEA_BOTTOM = 600;
+export const SEA_BOTTOM = 648;
 const INK = '#102b37';
 const GOLD = '#f4c04a';
 
@@ -186,6 +187,7 @@ function drawPorts(ctx, cam, world, time) {
 
 export function drawChart(ctx, cam, world, time, portsVisible = true) {
   drawChartGrid(ctx, cam, world, time);
+  drawCartographicDetail(ctx, cam, world, (x, y) => toScreen(cam, x, y));
   drawIslands(ctx, cam, world);
   if (portsVisible) drawPorts(ctx, cam, world, time);
 }

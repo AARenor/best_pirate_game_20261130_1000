@@ -80,7 +80,7 @@ export function renderPortModal(state, dom) {
     <div class="crewrow"><span>Riggers <em>×${state.econ.crew.riggers}</em></span><em>30g</em><button class="small" data-action="hire-riggers">HIRE</button></div>
     <div class="crewrow"><span>Helmsmen <em>×${state.econ.crew.helms}</em></span><em>30g</em><button class="small" data-action="hire-helms">HIRE</button></div>
     <div class="crewrow"><span>Repair hull <em>${Math.round(state.player.hull)}%</em></span><em>24g</em><button class="small" data-action="repair">MEND</button></div>`;
-  dom.deliver.classList.toggle('hidden', !(port.name === 'Gullhaven' && state.seals >= 3));
+  dom.deliver.classList.toggle('hidden', !((port.name === 'Gullhaven' || port.name === 'Pilot Boat') && state.seals >= 3));
 }
 
 export function showEnding(state, dom, won) {

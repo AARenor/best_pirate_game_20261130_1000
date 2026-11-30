@@ -1,8 +1,9 @@
 // Blacktide Run: helm, game clock and the loop that joins chart, ships, guns and ledger.
 import { createWind, advanceWind, describeWindPoint } from './wind.js';
 import { createPlayerShip, createRaiders, stepPlayerShip, stepRaiders, drawShip, drawWake, drawShipLabel } from './ships.js';
-import { createChartWorld, toScreen, toWorld, drawSky, drawChart, VIEW_W, VIEW_H } from './chart.js';
+import { createChartWorld, toScreen, toWorld, drawSky, drawChart, VIEW_W, VIEW_H, SEA_BOTTOM } from './chart.js';
 import { createGuns, pointGuns, fireCannons, enemyVolley, advanceCannons, drawAimingArc, drawShells, drawHitLabels } from './gunnery.js';
+import { drawSurvey } from './survey.js';
 import { createEconomy, loadFactor, buyCargo, sellCargo, hireCrew, repairHull, crewTotal } from './economy.js';
 import { cacheDom, logEvent, updateHud, renderPortModal, showEnding } from './hud.js';
 import { createAudio } from './audio.js';
@@ -14,6 +15,7 @@ const dom = cacheDom();
 const audio = createAudio();
 const keys = Object.create(null);
 
+const surveyCtx = document.getElementById('survey').getContext('2d');
 let state = freshState();
 let lastFrame = performance.now();
 let hudTimer = 0;
@@ -135,7 +137,7 @@ function onImpact(shell) {
     let struck = false;
     for (const raider of state.raiders) {
       if (!raider.alive) continue;
-      if (Math.hypot(raider.x - shell.tx, raider.y - shell.ty) < 78) {
+      if (Math.hypot(raider.x - shell.tx, raider.y - shell.ty) < 104) {
         raider.hp -= shell.power;
         struck = true; guns.strikes++;
         guns.hitFlash = .25;
@@ -145,6 +147,7 @@ function onImpact(shell) {
           raider.alive = false;
           state.seals++;
           state.econ.gold += 20;
+          state.player.hull = Math.min(100, state.player.hull + 10);
           setCallout(raider.name.toUpperCase() + ' STRIKES!', 2.1);
           logEvent(state, `${raider.name} strikes her colours — sea seal ${state.seals}/3.`);
         } else {
@@ -154,7 +157,7 @@ function onImpact(shell) {
       }
     }
     if (!struck) logEvent(state, 'Shot falls wide — walk the arc onto the sail.');
-  } else if (Math.hypot(state.player.x - shell.tx, state.player.y - shell.ty) < 52) {
+  } else if (Math.hypot(state.player.x - shell.tx, state.player.y - shell.ty) < 38) {
     state.player.hull = Math.max(0, state.player.hull - shell.power);
     guns.shake = 10;
     guns.hits.push({ x: state.player.x, y: state.player.y, t: 0, text: 'HULL HIT!', strike: true });
@@ -214,7 +217,7 @@ function draw() {
   for (const raider of state.raiders) {
     if (!raider.alive) continue;
     const p = project(raider.x, raider.y);
-    if (p.x < -100 || p.x > VIEW_W + 100 || p.y < 190 || p.y > 600) continue;
+    if (p.x < -100 || p.x > VIEW_W + 100 || p.y < 190 || p.y > SEA_BOTTOM) continue;
     drawWake(ctx, p.x, p.y, raider.heading, raider.speed, state.elapsed);
     drawShip(ctx, p.x, p.y, raider.heading, raider.kind, 1.12, state.elapsed);
     drawShipLabel(ctx, p.x, p.y - 72, `${raider.name.toUpperCase()} · ${Math.max(0, Math.round(raider.hp))} HP`, '#ffdba0');
@@ -226,7 +229,7 @@ function draw() {
   drawShipLabel(ctx, pp.x, pp.y + 66, 'MARROW WREN · UNDER SAIL', '#f4e3bd');
 
   ctx.save();
-  ctx.beginPath(); ctx.rect(0, 190, VIEW_W, 410); ctx.clip();
+  ctx.beginPath(); ctx.rect(0, 190, VIEW_W, SEA_BOTTOM - 190); ctx.clip();
   const aim = project(state.guns.aim.x, state.guns.aim.y);
   drawAimingArc(ctx, pp, aim, state.guns.cooldown <= 0, state.elapsed);
   drawShells(ctx, state.guns, project);
@@ -237,13 +240,14 @@ function draw() {
   if (state.callout.life > 0 && state.started) {
     const alpha = Math.min(1, state.callout.life * 2);
     ctx.save(); ctx.globalAlpha = alpha;
-    ctx.font = 'bold 36px "Trebuchet MS", sans-serif';
-    ctx.textAlign = 'center'; ctx.lineWidth = 10; ctx.strokeStyle = '#102b37';
-    ctx.strokeText(state.callout.text, 640, 276);
+    ctx.font = 'bold 26px "Trebuchet MS", sans-serif';
+    ctx.textAlign = 'center'; ctx.lineWidth = 8; ctx.strokeStyle = '#102b37';
+    ctx.strokeText(state.callout.text, 640, 252);
     ctx.fillStyle = '#f4c04a';
-    ctx.fillText(state.callout.text, 640, 276);
+    ctx.fillText(state.callout.text, 640, 252);
     ctx.textAlign = 'left'; ctx.restore();
   }
+  drawSurvey(surveyCtx, state);
   ctx.restore();
 }
 
@@ -271,6 +275,7 @@ function onPointer(event) {
 
 function applyScene(scene) {
   begin();
+  state.callout = { text: '', life: 0 };
   const player = state.player;
   const target = state.raiders[0];
   if (scene === 'port') {
@@ -282,22 +287,26 @@ function applyScene(scene) {
     renderPortModal(state, dom);
     logEvent(state, 'Cargo tallied: rum, spice and silk ready to trade.');
   } else {
-    player.x = target.x - 215;
-    player.y = target.y + 115;
-    player.heading = Math.atan2(target.y - player.y, target.x - player.x);
-    player.trim = .78;
-    player.speed = 42;
-    state.cam.x = player.x + 18;
-    state.cam.y = player.y - 12;
-    autoAim();
-    logEvent(state, 'Iron Gull sighted ahead — guns trained on her sail.');
+    player.x = 1580; player.y = 1120; player.heading = -0.5;
+    player.trim = .78; player.speed = 46;
+    state.cam.x = player.x; state.cam.y = player.y;
+    // Stage a three-sail chase so the cover proves the game at a glance.
+    const positions = [[1800, 1050], [1400, 1070], [1620, 970]];
+    state.raiders.forEach((raider, i) => {
+      raider.x = positions[i][0]; raider.y = positions[i][1];
+      raider.heading = Math.atan2(player.y - raider.y, player.x - raider.x);
+      raider.speed = 34;
+    });
+    pointGuns(state.guns, target.x + 120, target.y + 24);
+    if (scene !== 'victory') pointer = { x: state.guns.aim.x, y: state.guns.aim.y };
+    logEvent(state, 'Three privateers sighted — guns trained on Iron Gull.');
     logEvent(state, 'Wind on the beam. Canvas drawing well.');
     logEvent(state, 'Cast off from Gullhaven. Three privateers hold the chart.');
     if (scene === 'broadside') {
       state.raiders[1].hp = 46;
       state.guns.hits.push({ x: target.x, y: target.y, t: .18, text: 'HIT · 30', strike: false });
       state.guns.shells.push({ from: 'player', sx: player.x, sy: player.y, tx: target.x, ty: target.y, t: .36, duration: .8, power: 30, arc: .8 });
-      setCallout('BROADSIDE!', 4);
+      // The hit marker and shell speak for the broadside; no centre-screen caption here.
     } else if (scene === 'victory') {
       for (const raider of state.raiders) raider.alive = false;
       state.seals = 3;
@@ -306,8 +315,6 @@ function applyScene(scene) {
       state.guns.strikes = 11;
       logEvent(state, 'All three raiders sunk — the chart is recovered!');
       finish(true);
-    } else {
-      setCallout('SINK THE RAIDERS', 4);
     }
   }
   updateHud(state, dom, state.drive);
@@ -345,6 +352,9 @@ window.blacktideDebug = () => {
     x: state.player.x, y: state.player.y, heading: state.player.heading,
     speed: state.player.speed, trim: state.player.trim,
     port: { x: port.x, y: port.y }, seals: state.seals, timeLeft: state.timeLeft,
+    shots: state.guns.shots, strikes: state.guns.strikes, aim: { ...state.guns.aim },
+    raiders: state.raiders.map((r) => ({ name: r.name, x: r.x, y: r.y, hp: r.hp, alive: r.alive })),
+    events: state.events.slice(-6),
   };
 };
 

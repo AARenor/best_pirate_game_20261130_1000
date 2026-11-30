@@ -21,10 +21,10 @@ export function cargoLoad(econ) {
   econ.loaded = total;
   return total;
 }
-
 export function loadFactor(econ) {
   const load = cargoLoad(econ);
-  return Math.max(.58, 1 - load / econ.capacity * .42);
+  const capacity = 11 + econ.crew.riggers * 1.5;
+  return Math.max(.58, 1 - load / capacity * .42);
 }
 
 export function marketPrice(port, key) { return port.prices[key] || GOODS.find(g => g.key === key).base; }
