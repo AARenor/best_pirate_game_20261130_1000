@@ -161,6 +161,35 @@ function drawWaves(ctx, cam, t) {
   ctx.restore();
 }
 
+function drawWindStreaks(ctx, cam, wind, t) {
+  const speed = 16 + wind.speed * 2.4;
+  const dx = Math.cos(wind.dir);
+  const dy = Math.sin(wind.dir);
+  ctx.save();
+  ctx.lineCap = 'round';
+  for (let i = 0; i < 22; i++) {
+    const travel = t * speed + i * 137;
+    const x = ((travel * dx + i * 211) % 1480 + 1480) % 1480 - 100;
+    const y = CHART_TOP + 24 + ((i * 83 + travel * dy * 0.35) % 440 + 440) % 440;
+    const len = 18 + (i % 4) * 8;
+    ctx.strokeStyle = `rgba(190, 231, 216, ${0.08 + (i % 3) * 0.035})`;
+    ctx.lineWidth = i % 5 === 0 ? 1.8 : 1;
+    ctx.beginPath();
+    ctx.moveTo(x, y);
+    ctx.quadraticCurveTo(x + dx * len * 0.55, y + dy * len * 0.55 - 3, x + dx * len, y + dy * len);
+    ctx.stroke();
+    if (i % 5 === 0) {
+      ctx.beginPath();
+      ctx.moveTo(x + dx * len, y + dy * len);
+      ctx.lineTo(x + dx * (len - 7) - dy * 3, y + dy * (len - 7) + dx * 3);
+      ctx.moveTo(x + dx * len, y + dy * len);
+      ctx.lineTo(x + dx * (len - 7) + dy * 3, y + dy * (len - 7) - dx * 3);
+      ctx.stroke();
+    }
+  }
+  ctx.restore();
+}
+
 function island(ctx, cam, item, t) {
   const p = toScreen(cam, item.x, item.y);
   if (p.x < -180 || p.x > VIEW_W + 180 || p.y < CHART_TOP - 180 || p.y > VIEW_H + 180) return;
@@ -240,6 +269,7 @@ export function drawSea(ctx, cam, world, player, raiders, guns, wind, t) {
   water.addColorStop(0, '#144b55'); water.addColorStop(0.55, '#0c3847'); water.addColorStop(1, '#072634');
   ctx.fillStyle = water; ctx.fillRect(0, CHART_TOP, VIEW_W, VIEW_H - CHART_TOP);
   drawChartGrid(ctx, cam, world);
+  drawWindStreaks(ctx, cam, wind, t);
   drawWaves(ctx, cam, t);
   for (const item of world.islands) island(ctx, cam, item, t);
   for (const port of world.ports) harbour(ctx, cam, port, Math.hypot(port.x - player.x, port.y - player.y) < 120, t);

@@ -60,6 +60,9 @@ function onImpact(shell) {
       if (Math.hypot(raider.x - shell.tx, raider.y - shell.ty) < 58) {
         raider.hp -= shell.power;
         struck = true;
+        guns.hits++;
+        guns.hitFlash = 0.2;
+        guns.hitLabels.push({ x: raider.x, y: raider.y - 8, t: 0, text: raider.hp <= 0 ? 'STRIKE!' : `HIT · ${Math.round(shell.power)}`, strike: raider.hp <= 0 });
         audio.hit();
         if (raider.hp <= 0) {
           raider.alive = false;
@@ -77,6 +80,8 @@ function onImpact(shell) {
   } else if (Math.hypot(state.player.x - shell.tx, state.player.y - shell.ty) < 56) {
     state.player.hull = Math.max(0, state.player.hull - shell.power);
     guns.shake = 9;
+    guns.hitFlash = 0.24;
+    guns.hitLabels.push({ x: state.player.x, y: state.player.y - 8, t: 0, text: 'HULL HIT', strike: true });
     logEvent(state, `Raider fire aboard! Hull ${Math.round(state.player.hull)}%.`);
     audio.hit();
     if (state.player.hull <= 0) finish(false);
@@ -157,7 +162,7 @@ function update(dt) {
       const d = Math.hypot(raider.x - player.x, raider.y - player.y);
       if (d < dmin) { target = raider; dmin = d; }
     }
-    if (target) pointGuns(guns, target.x, target.y, player);
+    if (target) pointGuns(guns, target.x + Math.cos(target.heading) * target.speed * 0.32, target.y + Math.sin(target.heading) * target.speed * 0.32, player);
     fireCannons(guns, player, state.econ.crew, audio, 1);
   }
 }
@@ -193,9 +198,9 @@ window.addEventListener('resize', resize);
 resize();
 
 window.addEventListener('keydown', (event) => {
-  const key = event.key.toLowerCase();
+  const key = event.code === 'Space' ? 'space' : event.key.toLowerCase();
   keys[key] = true;
-  if ([' ', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright'].includes(key)) event.preventDefault();
+  if (['space', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright'].includes(key)) event.preventDefault();
   if (key === 'enter' && !state.started) begin();
   else if (key === 'r' && state.ended) restart();
   else if (key === 'm') audio.toggle();
@@ -204,7 +209,7 @@ window.addEventListener('keydown', (event) => {
     else if (state.started && !state.ended) dock();
   }
 });
-window.addEventListener('keyup', (event) => { keys[event.key.toLowerCase()] = false; });
+window.addEventListener('keyup', (event) => { keys[event.code === 'Space' ? 'space' : event.key.toLowerCase()] = false; });
 canvas.addEventListener('mousemove', (event) => {
   const rect = canvas.getBoundingClientRect();
   const sx = (event.clientX - rect.left) * (1280 / rect.width);
@@ -239,6 +244,10 @@ window.__saltcrown = {
       state.events = ['Red Gull sighted to windward', 'Broadside primed — brass arc on the water', 'War seal 1/3 secured'];
       state.cam.x = player.x; state.cam.y = player.y;
       pointGuns(guns, raiders[0].x, raiders[0].y, player);
+      fireCannons(guns, player, state.econ.crew, audio, 1);
+      guns.shells.forEach((shell) => { shell.t = 0.38; });
+      guns.cooldown = 0.42;
+      guns.hitLabels.push({ x: raiders[0].x - 12, y: raiders[0].y - 12, t: 0.12, text: 'HIT · 11', strike: false });
       guns.splashes.push({ x: 2040, y: 930, t: 0.28, from: 'player' });
     } else if (name === 'battle') {
       player.x = 2200; player.y = 1450; player.heading = 0.3; player.speed = 61; player.trim = 0.75; player.hull = 72;
@@ -248,6 +257,10 @@ window.__saltcrown = {
       state.events = ['Iron Marina closes from the east', 'Two seals secured — one raider left', 'Gunners report a solid hit'];
       state.cam.x = player.x; state.cam.y = player.y;
       pointGuns(guns, raiders[2].x, raiders[2].y, player);
+      fireCannons(guns, player, state.econ.crew, audio, 1);
+      guns.shells.forEach((shell) => { shell.t = 0.3; });
+      guns.cooldown = 0.36;
+      guns.hitLabels.push({ x: raiders[2].x - 10, y: raiders[2].y - 14, t: 0.06, text: 'HIT · 11', strike: false });
       guns.splashes.push({ x: 2385, y: 1326, t: 0.35, from: 'player' });
       guns.splashes.push({ x: 2260, y: 1490, t: 0.6, from: 'enemy' });
     } else if (name === 'port') {
@@ -262,6 +275,10 @@ window.__saltcrown = {
     } else if (name === 'victory') {
       state.seals = 3; state.timeLeft = 64;
       state.raiders.forEach((r) => { r.alive = false; });
+      state.guns.shotsFired = 9; state.guns.hits = 7; state.econ.gold = 114;
+      state.player.x = 1500; state.player.y = 1120; state.player.speed = 0;
+      state.cam.x = state.player.x; state.cam.y = state.player.y;
+      state.events = ['Three raiders lie beneath the tide', 'The stolen chart is secured', 'Gullhaven ahead — the voyage is won'];
       finish(true);
     }
     updateHud(state, dom);

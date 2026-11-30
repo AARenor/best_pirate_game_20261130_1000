@@ -14,7 +14,7 @@
 html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: #04121c; }
 body { display: flex; align-items: center; justify-content: center; font-family: "Lato", "DejaVu Sans", sans-serif; color: var(--parchment); }
 #frame { position: relative; width: 1280px; height: 720px; transform-origin: center center; overflow: hidden; background: var(--ink); box-shadow: 0 0 60px #000; }
-#sea { position: absolute; inset: 0; width: 1280px; height: 720px; display: block; }
+#sea { position: absolute; inset: 0; width: 1280px; height: 720px; display: block; cursor: crosshair; }
 #frame::after { content: ""; position: absolute; inset: 0; pointer-events: none; box-shadow: inset 0 0 130px rgba(2, 11, 17, .85); border: 3px solid rgba(214, 165, 82, .35); }
 
 /* Top brass band: objective, clock, gold and wind at one glance. */
@@ -87,6 +87,10 @@ body { display: flex; align-items: center; justify-content: center; font-family:
 /* Overlays for the harbour ledger, the opening and the result. */
 .overlay { position: absolute; inset: 0; display: grid; place-items: center; background: rgba(2, 12, 20, .72); z-index: 5; }
 .hidden { display: none !important; }
+#portmodal { background: rgba(2, 12, 20, .48); }
+#portmodal .sheet { width: 700px; padding: 18px 26px 20px; }
+#portmodal .traderow { padding: 5px 7px; margin-bottom: 4px; }
+#portmodal .sheetfoot { margin-top: 12px; }
 .sheet, .introcard { width: 720px; background: linear-gradient(160deg, #103442, #061c28); border: 2px solid var(--brass); box-shadow: 0 18px 50px #000, inset 0 0 40px rgba(0, 0, 0, .5); padding: 24px 30px; text-align: center; }
 .sheet h2, .introcard h1 { font: 800 30px Georgia, serif; letter-spacing: 3px; color: var(--gold); margin: 0 0 6px; }
 .sheet p { margin: 0 0 18px; color: var(--dim); font-size: 13px; }
