@@ -1,4 +1,4 @@
-// Hands Copper Reach in: copies game/ and screenshots/ and writes dossier.json.
+// Hands Lampblack in: copies game/ and screenshots/ and writes dossier.json.
 // Node 22, standard library only. Outside the grader, MAKEFUN_OUTPUT_DIR stands in for /output.
 
 import { cpSync, existsSync, mkdirSync, writeFileSync } from 'node:fs';

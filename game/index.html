@@ -3,248 +3,129 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Copper Reach</title>
+<title>Lampblack</title>
 <style>
-  html, body {
-    margin: 0;
-    height: 100%;
-    background: #120e16;
-    overflow: hidden;
-    font-family: Georgia, "Palatino Linotype", Palatino, serif;
-  }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #05080c; }
   #stage {
-    position: absolute;
-    left: 50%;
-    top: 50%;
-    width: 1280px;
-    height: 800px;
-    transform: translate(-50%, -50%) scale(var(--fit, 1));
-    transform-origin: center center;
-    background: #120e16;
-    overflow: hidden;
-    user-select: none;
+    width: 1280px; height: 800px; position: absolute; overflow: hidden;
+    background: #071018; color: #f3e6c8;
+    font-family: "Roboto Condensed", "Liberation Sans", "DejaVu Sans", sans-serif;
   }
-  #charted-sea {
-    display: block;
-    width: 1280px;
-    height: 800px;
-    cursor: crosshair;
-    touch-action: none;
-  }
-  #top-bar, #swell-note, #crew-panel, #cargo-panel, #trade-dock, #title-card, #end-card {
-    position: absolute;
-    color: #f6edd8;
-    box-sizing: border-box;
-  }
+  #charted-sea { position: absolute; inset: 0; width: 1280px; height: 800px; display: block; cursor: crosshair; }
   #top-bar {
-    top: 0;
-    left: 0;
-    right: 0;
-    height: 58px;
-    display: flex;
-    align-items: center;
-    gap: 14px;
-    padding: 0 16px;
-    background: rgba(18, 12, 10, 0.92);
-    border-bottom: 2px solid #e0c48a;
-    z-index: 3;
+    position: absolute; left: 0; right: 0; top: 0; height: 54px; z-index: 3;
+    display: flex; align-items: center; gap: 12px; padding: 0 14px;
+    background: linear-gradient(#101820, rgba(7, 14, 22, 0.94));
+    border-bottom: 3px solid #e6a31e;
   }
-  #game-title {
-    font-weight: 700;
-    font-size: 22px;
-    letter-spacing: 0.12em;
-    color: #ffe1a8;
+  #game-title { font-weight: 800; font-size: 26px; letter-spacing: 0.14em; color: #e6a31e; }
+  #wind-readout, #helm-readout { font-weight: 700; font-size: 16px; letter-spacing: 0.06em; color: #f3e6c8; }
+  #point-of-sail { font-weight: 800; font-size: 18px; letter-spacing: 0.08em; padding: 3px 8px; border: 1px solid #d7f5c8; }
+  #point-of-sail.beam { background: #143028; color: #d7f5c8; }
+  #point-of-sail.reach { background: #3a2a10; color: #f0c14a; }
+  #point-of-sail.irons { background: #4a1814; color: #ffb0a4; }
+  #speed-readout { font-weight: 800; font-size: 28px; color: #fff8e8; min-width: 108px; }
+  #win-line { margin-left: auto; font-weight: 700; font-size: 15px; letter-spacing: 0.04em; color: #f0c14a; }
+  aside {
+    position: absolute; top: 64px; width: 246px; bottom: 56px; z-index: 3;
+    background: rgba(7, 14, 22, 0.92); border: 1px solid rgba(230, 163, 30, 0.55);
+    padding: 10px 12px 12px; box-sizing: border-box;
   }
-  #wind-rose, #point-of-sail, #helm-readout, #win-line {
-    font-size: 16px;
-    letter-spacing: 0.04em;
-  }
-  #point-of-sail {
-    font-size: 20px;
-    font-weight: 700;
-    color: #ffe14a;
-  }
-  #win-line { margin-left: auto; color: #ffd0a4; }
-  #crew-panel, #cargo-panel {
-    top: 70px;
-    width: 250px;
-    bottom: 54px;
-    background: rgba(22, 14, 10, 0.92);
-    border: 2px solid #e0c48a;
-    padding: 10px 12px 12px;
-    z-index: 3;
-  }
-  #crew-panel { left: 12px; }
-  #cargo-panel { right: 12px; }
-  #crew-panel h2, #cargo-panel h2, #trade-dock h2 {
-    margin: 0 0 4px;
-    font-size: 22px;
-    letter-spacing: 0.14em;
-    color: #ffe1a8;
-  }
-  .panel-note, #cargo-tradeoff, #crew-tradeoff {
-    margin: 0 0 8px;
-    font-size: 13px;
-    line-height: 1.35;
-    color: #f0d8b0;
-  }
+  #crew-panel { left: 10px; }
+  #cargo-panel { right: 10px; }
+  aside h2 { margin: 0 0 4px; font-size: 20px; letter-spacing: 0.16em; color: #e6a31e; }
+  .panel-note { margin: 4px 0 8px; font-size: 13px; line-height: 1.25; color: #d9c7a2; }
   .station, .good {
-    display: grid;
-    grid-template-columns: 1fr auto;
-    align-items: center;
-    gap: 6px;
-    margin: 6px 0;
+    display: flex; align-items: center; justify-content: space-between;
+    border-top: 1px solid rgba(230, 163, 30, 0.28); padding: 5px 0; font-weight: 700; letter-spacing: 0.08em;
   }
-  .station b, .good b {
-    font-size: 26px;
-    font-weight: 700;
-    color: #fff6e0;
-  }
-  .station span, .good span { font-size: 15px; letter-spacing: 0.06em; }
+  .station b, .good b { font-size: 28px; font-weight: 800; color: #fff8e8; }
   button {
-    font-family: inherit;
-    background: #3a2416;
-    color: #ffe1a8;
-    border: 1px solid #e0c48a;
-    border-radius: 2px;
-    padding: 3px 8px;
-    font-size: 14px;
-    cursor: pointer;
+    font: inherit; font-weight: 800; letter-spacing: 0.06em;
+    background: #1a140c; color: #f3e6c8; border: 1px solid #e6a31e;
+    padding: 2px 8px; cursor: pointer;
   }
-  button:hover { background: #5a3820; }
-  button:disabled { opacity: 0.4; cursor: default; }
-  #chart-minimap {
-    display: block;
-    width: 224px;
-    height: 150px;
-    margin-top: 8px;
-    background: #102430;
-    border: 1px solid #e0c48a;
+  button:hover { background: #3a2a14; }
+  .hull-row { display: flex; align-items: center; gap: 8px; margin-top: 8px; font-weight: 800; letter-spacing: 0.08em; }
+  .bar { flex: 1; height: 10px; background: #1a100c; border: 1px solid #e6a31e; }
+  .bar i { display: block; height: 100%; width: 100%; background: #e24b38; }
+  #footer-bar {
+    position: absolute; left: 0; right: 0; bottom: 0; height: 48px; z-index: 3;
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    padding: 0 14px; background: rgba(7, 14, 22, 0.94); border-top: 3px solid #e6a31e;
+    font-weight: 700; letter-spacing: 0.04em; font-size: 14px;
   }
-  #swell-note {
-    left: 0;
-    right: 0;
-    bottom: 0;
-    height: 46px;
-    display: flex;
-    align-items: center;
-    gap: 16px;
-    padding: 0 16px;
-    background: rgba(18, 12, 10, 0.92);
-    border-top: 2px solid #e0c48a;
-    z-index: 3;
-    font-size: 14px;
-    letter-spacing: 0.04em;
+  #broadside-readout { color: #f0c14a; font-size: 16px; }
+  #enemy-sail-call {
+    position: absolute; z-index: 4; transform: translateX(-50%);
+    font-weight: 800; font-size: 18px; letter-spacing: 0.08em; color: #fff8e8;
+    background: rgba(7, 12, 18, 0.82); border: 1px solid #e24b38; padding: 3px 8px;
+    pointer-events: none;
   }
-  #hull-readout, #enemy-readout { font-weight: 700; }
-  #control-hint { margin-left: auto; opacity: 0.8; font-size: 12px; }
-  #trade-dock, #title-card, #end-card {
-    z-index: 5;
-    background: rgba(20, 12, 8, 0.94);
-    border: 2px solid #e0c48a;
-    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.4);
+  #end-banner {
+    position: absolute; left: 280px; right: 280px; top: 318px; z-index: 5;
+    text-align: center; font-weight: 800; font-size: 28px; letter-spacing: 0.08em;
+    color: #fff8e8; background: rgba(74, 24, 20, 0.92); border: 2px solid #f0c14a;
+    padding: 10px 8px; pointer-events: none;
   }
   #trade-dock {
-    left: 286px;
-    right: 286px;
-    bottom: 62px;
-    padding: 12px 14px;
+    position: absolute; left: 276px; right: 276px; bottom: 58px; z-index: 4;
+    background: rgba(10, 14, 18, 0.94); border: 2px solid #e6a31e; padding: 8px 12px 10px;
   }
-  #trade-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
-  #title-card, #end-card {
-    left: 340px;
-    right: 340px;
-    top: 250px;
-    padding: 22px 24px 18px;
-    text-align: center;
-  }
-  #title-card h1, #end-card h2 {
-    margin: 0 0 8px;
-    font-size: 36px;
-    letter-spacing: 0.16em;
-    color: #ffe1a8;
-  }
-  #title-card p, #end-card p { margin: 0 0 14px; font-size: 16px; line-height: 1.4; }
-  #status {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
-  }
+  #trade-dock h2 { margin: 0; color: #e6a31e; letter-spacing: 0.12em; font-size: 18px; }
+  #trade-dock .row { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 4px; font-weight: 700; }
+  #status { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 </style>
 </head>
 <body>
 <div id="stage">
-  <canvas id="charted-sea" width="1280" height="800" aria-label="Copper Reach, a charted sea. Sail the cutter Marrow, aim the cannon arc, and fight the lateen raider Vellum."></canvas>
+  <canvas id="charted-sea" width="1280" height="800" aria-label="Lampblack, a charted sea. Sail the brig Wick, aim the cannon arc, and fight the lateen xebec Cinnabar."></canvas>
   <header id="top-bar">
-    <div id="game-title">COPPER REACH</div>
-    <div id="wind-rose">WIND</div>
-    <div id="point-of-sail">BEAM REACH</div>
+    <div id="game-title">LAMPBLACK</div>
+    <div id="wind-readout">WIND</div>
+    <div id="point-of-sail" class="beam">BEAM REACH</div>
+    <div id="speed-readout">0 KN</div>
     <div id="helm-readout">HELM ANSWERS</div>
-    <div id="win-line">WIN · sink Vellum, or land 4 copper</div>
+    <div id="win-line">WIN · sink Cinnabar, or land 4 oil</div>
   </header>
   <aside id="crew-panel">
     <h2>CREW</h2>
     <p class="panel-note" id="crew-tradeoff">Hands on sails buy speed. Hands on guns shorten the reload and stretch the arc.</p>
-    <div class="station"><span>SAILS</span><b id="crew-sails">4</b></div>
-    <div>
-      <button id="sails-less" type="button">− sail</button>
-      <button id="sails-more" type="button">+ sail</button>
-    </div>
-    <div class="station"><span>GUNS</span><b id="crew-guns">3</b></div>
-    <div>
-      <button id="guns-less" type="button">− gun</button>
-      <button id="guns-more" type="button">+ gun</button>
-    </div>
-    <div class="station"><span>REPAIR</span><b id="crew-repair">2</b></div>
-    <div>
-      <button id="repair-less" type="button">− mend</button>
-      <button id="repair-more" type="button">+ mend</button>
-    </div>
+    <div class="station"><span>SAILS</span><b id="crew-sails">10</b><button id="crew-sails-more" type="button">+1</button></div>
+    <div class="station"><span>GUNS</span><b id="crew-guns">8</b><button id="crew-guns-more" type="button">+1</button></div>
+    <div class="station"><span>PUMPS</span><b id="crew-pumps">4</b><button id="crew-pumps-more" type="button">+1</button></div>
     <p class="panel-note" id="crew-compare">speed and reload</p>
-    <canvas id="chart-minimap" width="220" height="148" aria-label="Chart of the Copper Reach, four islands"></canvas>
+    <div class="hull-row"><span>HULL</span><div class="bar"><i id="hull-fill"></i></div><b id="hull-num">100</b></div>
+    <p class="panel-note" id="quay-hint">Sail to a quay to trade.</p>
   </aside>
   <aside id="cargo-panel">
     <h2>CARGO</h2>
     <p class="panel-note" id="cargo-tradeoff">Weight knocks speed off the hull. Powder lengthens the cannon arc.</p>
-    <div class="good"><span>SALT</span><b id="cargo-salt">4</b></div>
-    <div class="good"><span>COPPER</span><b id="cargo-copper">2</b></div>
-    <div class="good"><span>POWDER</span><b id="cargo-powder">3</b></div>
-    <div class="good"><span>TIMBER</span><b id="cargo-timber">1</b></div>
+    <div class="good"><span>LAMP OIL</span><b id="cargo-oil">6</b></div>
+    <div class="good"><span>SOOT</span><b id="cargo-soot">3</b></div>
+    <div class="good"><span>POWDER</span><b id="cargo-powder">5</b></div>
+    <div class="good"><span>NAILS</span><b id="cargo-nails">4</b></div>
     <p class="panel-note" id="cargo-weight">WEIGHT</p>
     <p class="panel-note" id="cargo-coin">COIN</p>
-    <p class="panel-note" id="quay-hint">Sail to a quay to trade.</p>
+    <button id="jettison" type="button">JETTISON A CASK</button>
+    <div class="hull-row"><span>CINNABAR</span><b id="foe-hull">88</b></div>
   </aside>
-  <footer id="swell-note">
-    <span id="swell-line">SWELL LIFTS THE HULL · THE HELM STAYS YOURS</span>
-    <span id="hull-readout">HULL 100</span>
-    <span id="enemy-readout">VELLUM 100</span>
-    <span id="control-hint">A D helm · W S trim · mouse aim · click fire · 1 2 3 crew · E trade</span>
-  </footer>
+  <div id="enemy-sail-call">CINNABAR · ENEMY SAIL · HORIZON</div>
+  <div id="end-banner" hidden>CINNABAR STRIKES HER COLOURS</div>
   <div id="trade-dock" hidden>
-    <h2 id="trade-title">QUAY</h2>
-    <p id="trade-blurb">Sell weight, buy powder, or land four copper at Port Caldera.</p>
-    <div id="trade-actions">
-      <button id="trade-salt" type="button">Sell salt</button>
-      <button id="trade-copper" type="button">Copper</button>
-      <button id="trade-powder" type="button">Buy powder</button>
-      <button id="trade-timber" type="button">Buy timber</button>
-      <button id="trade-ledger" type="button">Land the ledger</button>
-      <button id="trade-close" type="button">Cast off</button>
-    </div>
+    <h2 id="quay-name">SOOT QUAY</h2>
+    <p class="panel-note" id="trade-speed">Alongside.</p>
+    <div class="row"><span>LAMP OIL</span><span><button id="sell-oil" type="button">SELL</button> <button id="buy-oil" type="button">BUY</button></span></div>
+    <div class="row"><span>SOOT</span><span><button id="sell-soot" type="button">SELL</button> <button id="buy-soot" type="button">BUY</button></span></div>
+    <div class="row"><span>POWDER</span><span><button id="sell-powder" type="button">SELL</button> <button id="buy-powder" type="button">BUY</button></span></div>
+    <div class="row"><span>NAILS</span><span><button id="sell-nails" type="button">SELL</button> <button id="buy-nails" type="button">BUY</button></span></div>
+    <div class="row"><span id="land-note">Land 4 oil to win.</span><button id="cast-off" type="button">CAST OFF</button></div>
   </div>
-  <div id="title-card">
-    <h1>COPPER REACH</h1>
-    <p>The cutter Marrow, a charted dusk sea, and the lateen raider Vellum on the horizon. Wind sets the speed. Cargo and crew trade speed against guns.</p>
-    <button id="take-helm" type="button">Take the helm</button>
-  </div>
-  <div id="end-card" hidden>
-    <h2 id="end-title">The Reach</h2>
-    <p id="end-detail"></p>
-    <button id="sail-again" type="button">Sail again</button>
-  </div>
+  <footer id="footer-bar">
+    <div id="swell-note">SWELL LIFTS THE HULL · THE HELM STAYS YOURS</div>
+    <div>A D HELM · W S SAIL · CLICK FIRES · 1 2 3 CREW · E TRADE</div>
+    <div id="broadside-readout">BROADSIDE READY</div>
+  </footer>
   <p id="status" role="status" aria-live="polite"></p>
 </div>
 <script type="module" src="./src/game-loop.js"></script>
